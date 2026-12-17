@@ -1,0 +1,847 @@
+/* =========================================================================
+   SIC - Estilos compartidos de módulos migrados (proyecto meta -> SIC)
+   -------------------------------------------------------------------------
+   * Se carga globalmente desde resources/views/partials/styles.blade.php
+     con ?v={{ $version }} (AppServiceProvider::boot -> View::share('version')).
+   * Aquí van los estilos heredados de meta (public/css/meta.css) que siguen
+     vigentes y los estilos nuevos usados por TODAS las opciones migradas.
+   * Si una opción necesita un cambio de estilo: agregarlo AQUÍ (no en la vista).
+   ========================================================================= */
+
+/* ── Utilidades heredadas de meta.css ─────────────────────────────────── */
+.ocultar            { display: none !important; }
+.mostrar            { display: inline !important; }
+.negrita            { font-weight: bold !important; }
+.seleccionar        { cursor: pointer; }
+.align-left-tb      { text-align: left !important; }
+.align-right-tb     { text-align: right !important; }
+.align-center-tb    { text-align: center !important; }
+
+/* Encabezados de tabla (colores de meta.css) */
+.background-th-azul    { background: #1d3a6d; color: #fff; }
+.background-th-azul-m  { background: #5f99f5; color: #000; }
+.background-th-azul-k  { background: #577cb9; color: #000; }
+.background-th-azul-l  { background: #add8e6; color: #000; }
+.background-th-azul-ml { background: #3bc4fa; color: #000; }
+.background-th-verde   { background: #6dc982; }
+.background-th-celeste { background: #add8e6; }
+
+/* Fila seleccionada (antes .selected de cada vista) */
+.sic-tabla tbody tr.selected > td { background-color: #cffafe !important; color: #000; }
+
+/* ── Tarjeta / panel de módulo ────────────────────────────────────────── */
+.sic-panel-title     { font-weight: 700; font-size: 1.05rem; margin: 0; }
+.sic-panel-subtitle  { color: #6b7280; font-size: .85rem; }
+.sic-toolbar         { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.sic-toolbar .btn    { display: inline-flex; align-items: center; gap: .35rem; }
+
+/* ── Tablas de datos ──────────────────────────────────────────────────── */
+.sic-tabla-wrap      { max-height: 65vh; overflow: auto; }
+.sic-tabla           { font-size: 13px; white-space: nowrap; }
+.sic-tabla thead th  { position: sticky; top: 0; z-index: 2; background: #1d3a6d; color: #fff; font-weight: 600; border: 0; padding: 10px 12px; }
+.sic-tabla td        { padding: 7px 12px; vertical-align: middle; }
+.sic-tabla tbody tr  { cursor: pointer; transition: background .15s; }
+.sic-tabla tbody tr:hover > td { background-color: #eef4ff; }
+.sic-tabla .sic-num  { text-align: right; font-variant-numeric: tabular-nums; }
+.sic-tabla .sic-nivel-1 > td { font-weight: 700; background: #f3f6fb; }
+.sic-tabla .sic-nivel-2 > td { font-weight: 600; }
+.sic-badge-cuenta    { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px 8px; }
+
+/* Buscador rápido de tabla */
+.sic-buscador        { max-width: 280px; }
+
+/* ── Modales de módulos ───────────────────────────────────────────────── */
+.sic-modal .modal-header   { background: #1d3a6d; color: #fff; }
+.sic-modal .modal-header .btn-close { filter: invert(1) grayscale(100%) brightness(200%); }
+.sic-modal .modal-title    { font-size: 1.05rem; font-weight: 700; }
+.sic-modal .nav-tabs .nav-link        { font-weight: 600; color: #475569; }
+.sic-modal .nav-tabs .nav-link.active { color: #1d3a6d; border-bottom: 3px solid #1d3a6d; }
+.sic-modal .select2-container         { width: 100% !important; }
+.titulo-contenedor-modal   { font-size: 1.05em; font-weight: 700; color: #1d3a6d; border-bottom: 1px solid #e2e8f0; padding-bottom: 6px; margin: 4px 0 18px; }
+.sic-campos-requeridos     { color: #dc2626; font-size: .8rem; margin-bottom: 10px; }
+
+/* Placeholder de carga dentro de un modal / contenedor */
+.sic-cargando        { padding: 48px 0; text-align: center; color: #64748b; }
+
+
+/* ── Tabulator (Framework estándar de tablas SIC) ─────────────────────── */
+.sic-tabulator {
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    font-size: 13px;
+    background: #fff;
+}
+.sic-tabulator .tabulator-header {
+    background-color: #1d3a6d !important;
+    color: #fff !important;
+    border-bottom: 2px solid #0f254a !important;
+    font-weight: 600;
+}
+.sic-tabulator .tabulator-header .tabulator-col {
+    background-color: #1d3a6d !important;
+    color: #fff !important;
+    border-right: 1px solid rgba(255, 255, 255, .12) !important;
+}
+.sic-tabulator .tabulator-header .tabulator-col .tabulator-col-content {
+    padding: 8px 10px;
+}
+.sic-tabulator .tabulator-header .tabulator-col .tabulator-col-title {
+    font-size: 11.5px;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+}
+.sic-tabulator .tabulator-header-filter input,
+.sic-tabulator .tabulator-header-filter select {
+    background: rgba(255, 255, 255, .95);
+    color: #0f172a;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 3px 8px;
+    font-size: 12px;
+    margin-top: 4px;
+    width: 100%;
+}
+.sic-tabulator .tabulator-row {
+    border-bottom: 1px solid #eef2f7;
+    cursor: pointer;
+    transition: background .12s ease;
+}
+.sic-tabulator .tabulator-row:hover {
+    background-color: #eef4ff !important;
+}
+.sic-tabulator .tabulator-row.tabulator-selected,
+.sic-tabulator .tabulator-row.sic-row-selected {
+    background-color: #dbeafe !important;
+    box-shadow: inset 3px 0 0 #1d3a6d;
+}
+.sic-tabulator .tabulator-row.sic-nivel-1 {
+    background-color: #f3f6fb;
+    font-weight: 700;
+}
+.sic-tabulator .tabulator-row.sic-nivel-2 {
+    font-weight: 600;
+}
+.sic-tabulator .tabulator-cell {
+    padding: 8px 10px;
+    border-right: 0 !important;
+    vertical-align: middle;
+}
+.sic-tabulator .tabulator-cell.sic-num {
+    font-variant-numeric: tabular-nums;
+}
+.sic-tabulator .tabulator-frozen {
+    box-shadow: 2px 0 6px -2px rgba(15, 23, 42, .08);
+}
+.sic-tabulator .tabulator-footer {
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    padding: 8px 12px;
+    font-size: 12.5px;
+}
+.sic-tabulator .tabulator-footer .tabulator-page.active {
+    background-color: #1d3a6d !important;
+    border-color: #1d3a6d !important;
+    color: #fff !important;
+}
+
+
+/* ── Modal de Carga Premium SIC (abrircargando / cerrarcargando) ──────── */
+.sic-loader-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 99999;
+    background: rgba(15, 23, 42, .55);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: sicLoaderFade .18s ease-out;
+}
+.sic-loader-card {
+    background: #ffffff;
+    border: 1px solid rgba(226, 232, 240, .9);
+    border-radius: 16px;
+    padding: 28px 36px;
+    min-width: 280px;
+    max-width: 90vw;
+    text-align: center;
+    box-shadow: 0 24px 48px -12px rgba(15, 23, 42, .35);
+    animation: sicLoaderPop .2s cubic-bezier(.16, 1, .3, 1);
+}
+.sic-loader-spinner {
+    position: relative;
+    width: 56px;
+    height: 56px;
+    margin: 0 auto 16px;
+}
+.sic-loader-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    border: 3.5px solid #e2e8f0;
+    border-top-color: #1d3a6d;
+    border-right-color: #f59e0b;
+    animation: sicSpin .8s linear infinite;
+}
+.sic-loader-dot {
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #1d3a6d, #0f172a);
+    color: #f59e0b;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .04em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.sic-loader-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: #0f172a;
+    margin-bottom: 4px;
+}
+.sic-loader-text {
+    font-size: 13px;
+    color: #64748b;
+    line-height: 1.4;
+}
+@keyframes sicSpin       { to { transform: rotate(360deg); } }
+@keyframes sicLoaderFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sicLoaderPop  { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: scale(1); } }
+
+
+/* ── Botones Premium SIC (estilo Fintech / ERP) ───────────────────────── */
+.sic-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 38px;
+    padding: 0 16px;
+    border-radius: 9px;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: transform .15s ease, box-shadow .15s ease, background .15s ease, border-color .15s ease;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.sic-btn:hover { transform: translateY(-1px); }
+.sic-btn:active { transform: translateY(0); }
+.sic-btn:disabled { opacity: .65; pointer-events: none; transform: none; }
+
+.sic-btn-lg { height: 42px; padding: 0 22px; font-size: 13.5px; border-radius: 10px; }
+
+.sic-btn-primary {
+    background: linear-gradient(135deg, #1d3a6d 0%, #0f254a 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px -2px rgba(29, 58, 109, .35);
+}
+.sic-btn-primary:hover {
+    color: #ffffff;
+    box-shadow: 0 6px 16px -2px rgba(29, 58, 109, .45);
+}
+
+.sic-btn-soft {
+    background: #eef4ff;
+    color: #1d3a6d;
+    border-color: #cbd5e1;
+}
+.sic-btn-soft:hover {
+    background: #e0ebff;
+    color: #0f254a;
+    border-color: #94a3b8;
+    box-shadow: 0 3px 10px -2px rgba(29, 58, 109, .15);
+}
+
+.sic-btn-excel {
+    background: #ecfdf5;
+    color: #047857;
+    border-color: #a7f3d0;
+}
+.sic-btn-excel:hover {
+    background: #d1fae5;
+    color: #065f46;
+    border-color: #6ee7b7;
+    box-shadow: 0 3px 10px -2px rgba(5, 150, 105, .2);
+}
+
+.sic-btn-save {
+    background: linear-gradient(135deg, #059669 0%, #047857 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px -2px rgba(5, 150, 105, .35);
+}
+.sic-btn-save:hover {
+    color: #ffffff;
+    box-shadow: 0 6px 16px -2px rgba(5, 150, 105, .45);
+}
+
+.sic-btn-danger {
+    background: #fef2f2;
+    color: #b91c1c;
+    border-color: #fecaca;
+}
+.sic-btn-danger:hover {
+    background: #fee2e2;
+    color: #991b1b;
+    border-color: #fca5a5;
+}
+
+
+/* ── Modales Premium SIC (override y secciones) ───────────────────────── */
+.modal-backdrop.show {
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+}
+.sic-modal .modal-content {
+    border: 0;
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: 0 25px 50px -12px rgba(15, 23, 42, .38);
+}
+.sic-modal .modal-header {
+    background: linear-gradient(135deg, #1d3a6d 0%, #0f254a 100%);
+    color: #fff;
+    border-bottom: 2px solid #f59e0b;
+    padding: 16px 24px;
+}
+.sic-modal .modal-header .modal-title {
+    color: #ffffff !important;
+    font-size: 16px;
+    font-weight: 700;
+}
+.sic-modal-header-wrap {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.sic-modal-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, .14);
+    border: 1px solid rgba(255, 255, 255, .2);
+    color: #fbbf24;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+}
+.sic-modal-subtitle {
+    font-size: 12px;
+    color: rgba(255, 255, 255, .78);
+    margin-top: 2px;
+}
+.sic-modal .modal-body {
+    padding: 22px 24px;
+    background: #ffffff;
+}
+
+/* Pestañas tipo Pills Segmentados */
+.sic-tabs-pills {
+    display: inline-flex;
+    gap: 4px;
+    background: #f1f5f9;
+    padding: 4px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    margin-bottom: 18px;
+}
+.sic-tabs-pills .nav-link {
+    border: 0;
+    border-radius: 8px;
+    padding: 7px 16px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #64748b;
+    background: transparent;
+    transition: all .15s ease;
+}
+.sic-tabs-pills .nav-link:hover {
+    color: #1d3a6d;
+}
+.sic-tabs-pills .nav-link.active {
+    background: #ffffff;
+    color: #1d3a6d;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .08);
+    border-bottom: 0 !important;
+}
+
+/* Secciones del formulario dentro del modal */
+.sic-form-section {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 18px 18px 4px;
+    margin-bottom: 16px;
+}
+.sic-form-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #e2e8f0;
+}
+.sic-form-section-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1d3a6d;
+    letter-spacing: .02em;
+    text-transform: uppercase;
+    margin: 0;
+}
+.sic-badge-req {
+    font-size: 11px;
+    font-weight: 600;
+    color: #b91c1c;
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    border-radius: 999px;
+    padding: 2px 10px;
+}
+
+/* Footer limpio dentro de formularios de modal */
+.sic-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+    padding-top: 16px;
+    margin-top: 8px;
+    border-top: 1px solid #e2e8f0;
+}
+
+
+/* ── Select2 con filtro de búsqueda SIC ───────────────────────────────── */
+.select2-dropdown {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    box-shadow: 0 12px 28px -6px rgba(15, 23, 42, .18) !important;
+    overflow: hidden;
+}
+.select2-search--dropdown {
+    padding: 8px !important;
+    background: #f8fafc;
+    border-bottom: 1px solid #e2e8f0;
+}
+.select2-search--dropdown .select2-search__field {
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 8px !important;
+    padding: 7px 12px !important;
+    font-size: 13px !important;
+    outline: none !important;
+}
+.select2-search--dropdown .select2-search__field:focus {
+    border-color: #1d3a6d !important;
+    box-shadow: 0 0 0 3px rgba(29, 58, 109, .12) !important;
+}
+.select2-results__option {
+    font-size: 13px !important;
+    padding: 8px 12px !important;
+}
+.select2-container--default .select2-results__option--highlighted.select2-results__option--selectable {
+    background-color: #1d3a6d !important;
+    color: #ffffff !important;
+}
+
+
+/* ── Fix z-index: iconos visibles en Select2 y sin superposición en modales ─ */
+.form-group.position-relative > i[class*="ri-"],
+.form-group.position-relative > i[class*="bi-"] {
+    z-index: 5;
+    pointer-events: none;
+    color: #64748b;
+}
+.select2-container {
+    z-index: 1 !important;
+}
+.select2-container--open {
+    z-index: 1065 !important;
+}
+.form-group.position-relative > .select2-container,
+.form-group.position-relative > .select2-container--open {
+    z-index: 1 !important;
+}
+.select2-dropdown {
+    z-index: 1065 !important;
+}
+
+
+/* ── Modales Premium v2 (Fintech / ERP Ejecutivo) ─────────────────────── */
+.modal-backdrop.show {
+    background-color: rgba(11, 22, 44, .62) !important;
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+.sic-modal.show .modal-dialog {
+    animation: sicModalEnter .24s cubic-bezier(.16, 1, .3, 1);
+}
+@keyframes sicModalEnter {
+    from { opacity: 0; transform: translateY(14px) scale(.97); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+.sic-modal .modal-content {
+    border: 1px solid rgba(255, 255, 255, .14);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: 0 32px 64px -16px rgba(11, 22, 44, .48), 0 0 0 1px rgba(15, 23, 42, .06);
+}
+.sic-modal .modal-header {
+    position: relative;
+    background: linear-gradient(135deg, #0b162c 0%, #1d3a6d 58%, #16305c 100%);
+    color: #fff;
+    border-bottom: 2px solid #f59e0b;
+    padding: 20px 26px;
+    overflow: hidden;
+}
+.sic-modal .modal-header::before {
+    content: "";
+    position: absolute;
+    top: -60px;
+    right: -40px;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245, 158, 11, .22) 0%, rgba(245, 158, 11, 0) 70%);
+    pointer-events: none;
+}
+.sic-modal .modal-header .btn-close {
+    position: relative;
+    z-index: 2;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border-radius: 50%;
+    background-color: rgba(255, 255, 255, .12);
+    opacity: .9;
+    transition: background-color .18s ease, transform .2s ease;
+}
+.sic-modal .modal-header .btn-close:hover {
+    background-color: rgba(255, 255, 255, .24);
+    transform: rotate(90deg);
+    opacity: 1;
+}
+.sic-modal-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, .22), rgba(255, 255, 255, .08));
+    border: 1px solid rgba(251, 191, 36, .45);
+    color: #fbbf24;
+    box-shadow: 0 8px 20px -4px rgba(0, 0, 0, .3);
+    font-size: 22px;
+}
+.sic-modal-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+}
+.sic-modal-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    padding: 3px 10px;
+    border-radius: 999px;
+}
+.sic-modal-pill-new {
+    background: rgba(16, 185, 129, .2);
+    color: #6ee7b7;
+    border: 1px solid rgba(110, 231, 183, .35);
+}
+.sic-modal-pill-edit {
+    background: rgba(245, 158, 11, .2);
+    color: #fcd34d;
+    border: 1px solid rgba(252, 211, 77, .35);
+}
+.sic-modal-pill-code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    background: rgba(255, 255, 255, .14);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, .22);
+}
+
+/* Cuerpo con lienzo gris suave para que resalten las tarjetas blancas */
+.sic-modal .modal-body {
+    padding: 22px 26px;
+    background: #f1f5f9;
+}
+
+/* Tarjetas de sección elevadas */
+.sic-form-section {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 20px 20px 6px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 8px -2px rgba(15, 23, 42, .05);
+}
+.sic-form-section-head {
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.sic-section-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: #eef4ff;
+    color: #1d3a6d;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+}
+
+/* Inputs y Select2 con foco elegante dentro de modales */
+.sic-modal .form-group.mb-4 {
+    margin-bottom: 1rem !important;
+}
+.sic-modal .label {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    color: #475569 !important;
+    margin-bottom: 6px;
+}
+.sic-modal .form-control,
+.sic-modal .select2-container .select2-selection--single {
+    border-color: #cbd5e1 !important;
+    border-radius: 10px !important;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.sic-modal .form-control:focus {
+    border-color: #1d3a6d !important;
+    box-shadow: 0 0 0 4px rgba(29, 58, 109, .12) !important;
+}
+.sic-modal .form-group.position-relative:focus-within > i {
+    color: #1d3a6d;
+}
+
+/* Footer tipo dock limpio */
+.sic-modal-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-top: 4px;
+    box-shadow: 0 2px 8px -2px rgba(15, 23, 42, .05);
+}
+.sic-modal-footer-hint {
+    font-size: 12px;
+    color: #64748b;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.sic-modal-footer-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+
+/* ── Validación personalizada SIC (sin tooltips HTML nativos) ─────────── */
+.form-control.sic-is-invalid,
+.select2-container .select2-selection--single.sic-is-invalid {
+    border-color: #dc2626 !important;
+    box-shadow: 0 0 0 3px rgba(220, 38, 38, .14) !important;
+}
+.form-group.position-relative:has(.sic-is-invalid) > i {
+    color: #dc2626 !important;
+}
+
+
+/* ── Estados Activo / Inactivo en Tabulator y Leyendas ────────────────── */
+.sic-tabulator .tabulator-row.sic-row-inactivo {
+    background-color: #fff1f2 !important;
+    color: #9f1239;
+}
+.sic-tabulator .tabulator-row.sic-row-inactivo:hover {
+    background-color: #ffe4e6 !important;
+}
+.sic-badge-estado {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: .02em;
+}
+.sic-badge-activo {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+.sic-badge-inactivo {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+.sic-legend {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #475569;
+}
+.sic-legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.sic-legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.sic-legend-dot-activo   { background: #10b981; }
+.sic-legend-dot-inactivo { background: #ef4444; }
+
+
+/* ── Badges de estado adicionales, fila de totales y visor de detalle ─── */
+.sic-badge-info {
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+}
+.sic-badge-neutro {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+.sic-tabulator .tabulator-calcs-holder {
+    background: #eef4ff !important;
+    border-top: 2px solid #1d3a6d !important;
+}
+.sic-tabulator .tabulator-calcs-holder .tabulator-row {
+    background: #eef4ff !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+}
+.sic-detail-item {
+    margin-bottom: 12px;
+}
+.sic-detail-label {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: .03em;
+    text-transform: uppercase;
+    color: #64748b;
+    margin-bottom: 3px;
+}
+.sic-detail-value {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 9px 12px;
+    word-break: break-word;
+}
+
+
+/* ── Cabeceras agrupadas en Tabulator y contadores en pestañas ────────── */
+.sic-tabulator .tabulator-header .tabulator-col.tabulator-col-group > .tabulator-col-content {
+    background: #0f254a !important;
+    border-bottom: 1px solid rgba(255, 255, 255, .18);
+    text-align: center;
+    padding: 6px 10px;
+}
+.sic-tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 19px;
+    padding: 0 7px;
+    margin-left: 6px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #e2e8f0;
+    color: #334155;
+}
+.sic-tabs-pills .nav-link.active .sic-tab-count {
+    background: #1d3a6d;
+    color: #ffffff;
+}
+
+
+/* ── Pestañas Premium SIC v2 (alto contraste: activo azul marino + dorado) ─ */
+.sic-tabs-pills {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    background: #eef2f7;
+    padding: 6px;
+    border-radius: 13px;
+    border: 1px solid #cbd5e1;
+    margin-bottom: 18px;
+    box-shadow: inset 0 1px 2px rgba(15, 23, 42, .06);
+}
+.sic-tabs-pills .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    border: 1px solid transparent;
+    border-radius: 9px;
+    padding: 9px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+    background: transparent;
+    transition: all .18s ease;
+}
+.sic-tabs-pills .nav-link:hover:not(.active) {
+    background: rgba(255, 255, 255, .85);
+    color: #0f254a;
+    border-color: #cbd5e1;
+}
+.sic-tabs-pills .nav-link.active,
+.sic-modal .sic-tabs-pills .nav-link.active {
+    background: linear-gradient(135deg, #1d3a6d 0%, #0f254a 100%) !important;
+    color: #ffffff !important;
+    border-color: #0f254a !important;
+    border-bottom: 2px solid #f59e0b !important;
+    box-shadow: 0 6px 14px -3px rgba(29, 58, 109, .42) !important;
+    transform: translateY(-1px);
+}
+.sic-tabs-pills .nav-link.active i {
+    color: #fbbf24 !important;
+}
+.sic-tabs-pills .nav-link .sic-tab-count {
+    background: #dbe4f0;
+    color: #334155;
+    transition: all .18s ease;
+}
+.sic-tabs-pills .nav-link.active .sic-tab-count {
+    background: rgba(251, 191, 36, .22) !important;
+    color: #fde68a !important;
+    border: 1px solid rgba(251, 191, 36, .45);
+}
