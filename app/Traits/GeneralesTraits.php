@@ -45,6 +45,37 @@ trait GeneralesTraits
     }
 
     /**
+     * Combo genérico desde cualquier tabla con COD_ESTADO = 1 (ej. STD.TIPO_DOCUMENTO).
+     */
+    public function gn_combo_tabla(string $tabla, string $colId, string $colTexto, string $titulo = '', string $todo = ''): array
+    {
+        $rows = DB::table($tabla)
+            ->where('COD_ESTADO', '=', 1)
+            ->orderBy($colTexto, 'asc')
+            ->get([$colId, $colTexto]);
+
+        $array = [];
+        foreach ($rows as $r) {
+            $array[trim((string) $r->$colId)] = trim((string) $r->$colTexto);
+        }
+
+        if ($titulo === '') {
+            return $array;
+        }
+        return $this->gn_combo_array($titulo, $todo, $array);
+    }
+
+    /** Combo estándar Tipo de Cliente (Tercero / Relacionada). */
+    public function gn_combo_tipo_cliente(): array
+    {
+        return [
+            ''  => 'Seleccione tipo de cliente',
+            '0' => 'Tercero',
+            '1' => 'Relacionada',
+        ];
+    }
+
+    /**
      * Genera un ID maestro estilo 1CIX00000001 (SQL Server) para una tabla.
      */
     public function gn_crear_id_maestra(string $tabla, string $columna = 'id', string $prefijo = '1CIX'): string
