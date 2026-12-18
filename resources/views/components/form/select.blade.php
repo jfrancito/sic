@@ -13,7 +13,7 @@
 				name="{{ $name }}" 
 				id="{{ $id ?? 'selectcampo' }}"
 				class="form-select form-control ps-5 h-55 custom-select-{{ preg_replace('/[^a-zA-Z0-9_\-]/', '', $name) }}"
-				data-placeholder="Seleccione una opción"
+				{{ $esMultiple ? 'data-placeholder="Seleccione una o más opciones"' : '' }}
 				{{ $esMultiple ? 'multiple' : '' }}
 				{{ $required ?? '' }}
 			>
