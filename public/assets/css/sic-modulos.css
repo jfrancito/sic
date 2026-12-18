@@ -661,9 +661,10 @@
 }
 
 
-/* ── Validación personalizada SIC (sin tooltips HTML nativos) ─────────── */
+/* Validación personalizada SIC (sin tooltips HTML nativos) */
 .form-control.sic-is-invalid,
-.select2-container .select2-selection--single.sic-is-invalid {
+.select2-container .select2-selection--single.sic-is-invalid,
+.select2-container .select2-selection--multiple.sic-is-invalid {
     border-color: #dc2626 !important;
     box-shadow: 0 0 0 3px rgba(220, 38, 38, .14) !important;
 }
@@ -844,4 +845,134 @@
     background: rgba(251, 191, 36, .22) !important;
     color: #fde68a !important;
     border: 1px solid rgba(251, 191, 36, .45);
+}
+
+
+/* ── Select2 Múltiple con icono izquierdo + chips corporativos SIC ─────── */
+.select2-container--default .select2-selection--multiple {
+    min-height: 55px !important;
+    padding: 8px 12px 8px 46px !important;
+    border: 1px solid #cbd5e1 !important;
+    border-radius: 10px !important;
+    background-color: #ffffff !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 5px !important;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+.select2-container--default.select2-container--focus .select2-selection--multiple,
+.select2-container--default.select2-container--open .select2-selection--multiple {
+    border-color: #1d3a6d !important;
+    box-shadow: 0 0 0 4px rgba(29, 58, 109, .12) !important;
+}
+.select2-container--default .select2-selection--multiple .select2-selection__rendered {
+    display: contents !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice {
+    background: #eef4ff !important;
+    border: 1px solid #bfdbfe !important;
+    color: #1d3a6d !important;
+    border-radius: 7px !important;
+    padding: 3px 9px 3px 24px !important;
+    margin: 2px 0 !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    position: relative !important;
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+    color: #1d3a6d !important;
+    border-right: 1px solid #bfdbfe !important;
+    padding: 0 6px !important;
+    left: 0 !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    border-top-left-radius: 7px !important;
+    border-bottom-left-radius: 7px !important;
+}
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+    background: #dbeafe !important;
+    color: #b91c1c !important;
+}
+.select2-container--default .select2-selection--multiple .select2-search--inline {
+    flex: 1 1 140px !important;
+}
+.select2-container--default .select2-selection--multiple .select2-search--inline .select2-search__field {
+    margin-top: 0 !important;
+    height: 26px !important;
+    font-size: 13px !important;
+    font-family: inherit !important;
+}
+
+
+/* ── Botones compactos de acciones dentro de celdas Tabulator y resumen ── */
+.sic-cell-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.sic-btn-xs {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 27px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 600;
+    border: 1px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: all .15s ease;
+    line-height: 1;
+}
+.sic-btn-xs-edit {
+    background: #eef4ff;
+    color: #1d3a6d;
+    border-color: #cbd5e1;
+}
+.sic-btn-xs-edit:hover {
+    background: #1d3a6d;
+    color: #ffffff;
+    border-color: #1d3a6d;
+}
+.sic-btn-xs-config {
+    background: #fffbeb;
+    color: #b45309;
+    border-color: #fde68a;
+}
+.sic-btn-xs-config:hover {
+    background: #d97706;
+    color: #ffffff;
+    border-color: #d97706;
+}
+.sic-summary-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 14px 18px;
+    background: linear-gradient(135deg, #f8fafc 0%, #eef4ff 100%);
+    border: 1px solid #dbe4f0;
+    border-left: 4px solid #1d3a6d;
+    border-radius: 12px;
+    margin-bottom: 18px;
+}
+.sic-summary-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 9px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    color: #334155;
+}
+.sic-summary-chip strong {
+    color: #0f254a;
+    font-weight: 700;
 }
