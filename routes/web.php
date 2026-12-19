@@ -8,6 +8,9 @@ use App\Http\Controllers\CategoriaServicioContabilidadController;
 use App\Http\Controllers\ReporteCuadrillaJaladaMotosController;
 use App\Http\Controllers\ReporteOrdenVentaController;
 use App\Http\Controllers\AsientoModeloController;
+use App\Http\Controllers\ReporteServicioPlanillaController;
+use App\Http\Controllers\TrabajadorCentroCostoController;
+use App\Http\Controllers\AsientoPlanillaController;
 
 // Rutas para usuarios (no autenticados)
 Route::middleware(['guestaw'])->group(function () {
@@ -65,6 +68,35 @@ Route::middleware(['authaw'])->group(function () {
     Route::post('/ajax-modal-configuracion-asiento-modelo-detalle',            [AsientoModeloController::class, 'actionAjaxModalConfiguracionAsientoModelo'])->name('asiento-modelo.modal-detalle');
     Route::post('/ajax-modal-modificar-configuracion-asiento-modelo-detalle',  [AsientoModeloController::class, 'actionAjaxModalModificarConfiguracionAsientoModelo'])->name('asiento-modelo.modal-detalle-modificar');
     Route::post('/ajax-combo-cuenta-asiento-modelo',                           [AsientoModeloController::class, 'actionAjaxComboCuentaNivel'])->name('asiento-modelo.combo-cuenta');
+
+    // ── Reporte de Servicios en Planilla y Cuentas Contables (migrado desde meta) ──
+    Route::get('/reporte-servicios-planilla/{idopcion?}',                      [ReporteServicioPlanillaController::class, 'actionListarServiciosPlanilla'])->name('reporte-servicios-planilla.lista');
+    Route::post('/ajax-reporte-servicios-planilla',                            [ReporteServicioPlanillaController::class, 'actionAjaxListarServiciosPlanilla'])->name('reporte-servicios-planilla.ajax-lista');
+    Route::post('/descargar-reporte-servicios-planilla',                       [ReporteServicioPlanillaController::class, 'actionDescargarExcel'])->name('reporte-servicios-planilla.excel');
+    Route::post('/ajax-modal-cambiar-cuenta-gasto',                            [ReporteServicioPlanillaController::class, 'actionAjaxModalCambiarCuentaGasto'])->name('reporte-servicios-planilla.modal-cuenta');
+    Route::post('/ajax-guardar-cuenta-gasto',                                  [ReporteServicioPlanillaController::class, 'actionAjaxGuardarCuentaGasto'])->name('reporte-servicios-planilla.guardar-cuenta');
+
+    // ── Trabajador Centro de Costo / Distribución de Costo y Gasto (migrado desde meta) ──
+    Route::get('/gestion-trabajador-centro-costo/{idopcion}',                  [TrabajadorCentroCostoController::class, 'actionListarTrabajador'])->name('trabajador-centro-costo.lista');
+    Route::post('/ajax-trabajador-centro-costo',                               [TrabajadorCentroCostoController::class, 'actionAjaxListarTrabajador'])->name('trabajador-centro-costo.ajax-lista');
+    Route::get('/gestion-configuracion-centro-costo-trabajador/{idopcion}/{idperiodo}', [TrabajadorCentroCostoController::class, 'actionConfiguracionCentroCostoTrabajador'])->name('trabajador-centro-costo.configurar-periodo');
+    Route::post('/ajax-configuracion-centro-costo-trabajador',                 [TrabajadorCentroCostoController::class, 'actionAjaxListarConfiguracionPeriodo'])->name('trabajador-centro-costo.ajax-periodo');
+    Route::post('/ajax-modificar-cargos-masivo',                               [TrabajadorCentroCostoController::class, 'actionModificarCargosMasivo'])->name('trabajador-centro-costo.modificar-cargos');
+
+    // ── Asientos Laborales / Planillas (migrado desde meta) ────
+    Route::get('/gestion-asiento-planilla/{idopcion}',                         [AsientoPlanillaController::class, 'actionListarAsientoPlanilla'])->name('asiento-planilla.lista');
+    Route::post('/ajax-asiento-planilla',                                      [AsientoPlanillaController::class, 'actionAjaxListarPeriodosPlanilla'])->name('asiento-planilla.ajax-lista');
+    Route::post('/ajax-modal-verificacion-planilla-crear',                     [AsientoPlanillaController::class, 'actionAjaxModalListarCrearVerificacionPlanilla'])->name('asiento-planilla.modal-verificacion');
+    Route::get('/decargar-veificacion-ajuste/{anio}',                          [AsientoPlanillaController::class, 'actionAjaxModalExcelVerificacionPlanilla'])->name('asiento-planilla.excel-verificacion');
+    Route::post('/ajax-modal-asiento-planilla-crear',                          [AsientoPlanillaController::class, 'actionAjaxModalListarCrearPlanilla'])->name('asiento-planilla.modal-planilla');
+    Route::post('/ajax-modal-asiento-liquidacion-crear',                       [AsientoPlanillaController::class, 'actionAjaxModalListarCrearLiquidacion'])->name('asiento-planilla.modal-liquidacion');
+    Route::post('/ajax-modal-asiento-gratificacion-crear',                     [AsientoPlanillaController::class, 'actionAjaxModalListarCrearGratificacion'])->name('asiento-planilla.modal-gratificacion');
+    Route::post('/ajax-modal-asiento-cts-crear',                               [AsientoPlanillaController::class, 'actionAjaxModalListarCts'])->name('asiento-planilla.modal-cts');
+    Route::post('/ajax-modal-asiento-vacaciones-crear',                        [AsientoPlanillaController::class, 'actionAjaxModalListarVacaciones'])->name('asiento-planilla.modal-vacaciones');
+    Route::post('/planilla-guardar-data/{idopcion}',                           [AsientoPlanillaController::class, 'actionGuardarPlanillaCuentaContable'])->name('asiento-planilla.guardar');
+    Route::get('/descargar-declaracion-plame/{idopcion}/{periodo_id}',         [AsientoPlanillaController::class, 'actionDescargarDeclaracionPlame'])->name('asiento-planilla.excel-plame');
+    Route::get('/descargar-planilla/{idopcion}/{periodo_id}',                  [AsientoPlanillaController::class, 'actionDescargarPlanilla'])->name('asiento-planilla.excel-planilla');
+    Route::get('/descargar-vacaciones/{idopcion}/{periodo_id}/{empresa_id}',   [AsientoPlanillaController::class, 'actionDescargarVacaciones'])->name('asiento-planilla.excel-vacaciones');
 });
 
 Route::get('/cerrarsession', [UserController::class, 'actionLogout'])->name('logout');

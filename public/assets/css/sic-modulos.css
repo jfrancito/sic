@@ -976,3 +976,351 @@
     color: #0f254a;
     font-weight: 700;
 }
+
+
+/* ── Reporte Servicios en Planilla + Soporte Tema Oscuro (data-theme="dark") ─ */
+.sic-summary-chip-total i { color: #1d3a6d; }
+.sic-summary-chip-ok {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #065f46;
+}
+.sic-summary-chip-ok i,
+.sic-summary-chip-ok strong { color: #047857; }
+.sic-summary-chip-warn {
+    background: #fef2f2;
+    border-color: #fecaca;
+    color: #991b1b;
+}
+.sic-summary-chip-warn i,
+.sic-summary-chip-warn strong { color: #b91c1c; }
+
+.sic-rsp-cuenta-nro {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+    font-size: 13px;
+    color: #1d3a6d;
+    background: #eef4ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 6px;
+    padding: 2px 9px;
+}
+.sic-rsp-sin-cuenta {
+    font-style: italic;
+    font-size: 12.5px;
+    color: #64748b;
+}
+.sic-tabulator .tabulator-row.sic-row-sin-cuenta {
+    background-color: #fffafa;
+}
+.sic-rsp-pill-ejercicio {
+    background: #eef4ff;
+    color: #1d3a6d;
+    border: 1px solid #bfdbfe;
+}
+.sic-rsp-help-text {
+    font-size: 12px;
+    color: #64748b;
+}
+
+/* Adaptación para modo oscuro Trezo (body[data-theme="dark"]) */
+[data-theme="dark"] .card-header.bg-white {
+    background-color: #0c1427 !important;
+    border-bottom-color: #1e293b !important;
+}
+[data-theme="dark"] .sic-panel-title {
+    color: #f1f5f9;
+}
+[data-theme="dark"] .sic-legend {
+    color: #cbd5e1;
+}
+[data-theme="dark"] .sic-summary-strip {
+    background: linear-gradient(135deg, #0f172a 0%, #162238 100%);
+    border-color: #24344d;
+    border-left-color: #f59e0b;
+}
+[data-theme="dark"] .sic-summary-chip {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+[data-theme="dark"] .sic-summary-chip strong,
+[data-theme="dark"] .sic-summary-chip-total i {
+    color: #93c5fd;
+}
+[data-theme="dark"] .sic-summary-chip-ok {
+    background: rgba(16, 185, 129, .14);
+    border-color: rgba(16, 185, 129, .35);
+    color: #a7f3d0;
+}
+[data-theme="dark"] .sic-summary-chip-ok i,
+[data-theme="dark"] .sic-summary-chip-ok strong {
+    color: #34d399;
+}
+[data-theme="dark"] .sic-summary-chip-warn {
+    background: rgba(239, 68, 68, .16);
+    border-color: rgba(239, 68, 68, .38);
+    color: #fecaca;
+}
+[data-theme="dark"] .sic-summary-chip-warn i,
+[data-theme="dark"] .sic-summary-chip-warn strong {
+    color: #f87171;
+}
+[data-theme="dark"] .sic-tabulator {
+    background: #0f172a;
+    border-color: #24344d;
+    color: #e2e8f0;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-tableholder,
+[data-theme="dark"] .sic-tabulator .tabulator-table {
+    background-color: #0f172a;
+    color: #e2e8f0;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row {
+    background-color: #0f172a;
+    color: #e2e8f0;
+    border-bottom-color: #1e293b;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.tabulator-row-even {
+    background-color: #131d31;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-sin-cuenta {
+    background-color: rgba(239, 68, 68, .08);
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row:hover {
+    background-color: #1e293b !important;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.tabulator-selected,
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-selected {
+    background-color: rgba(59, 130, 246, .22) !important;
+    box-shadow: inset 3px 0 0 #fbbf24;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-footer {
+    background: #0c1427;
+    border-top-color: #24344d;
+    color: #cbd5e1;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-header-filter input,
+[data-theme="dark"] .sic-tabulator .tabulator-header-filter select {
+    background: #0f172a;
+    color: #f1f5f9;
+    border-color: #334155;
+}
+[data-theme="dark"] .sic-badge-cuenta {
+    background: #1e293b;
+    border-color: #334155;
+    color: #e2e8f0;
+}
+[data-theme="dark"] .sic-rsp-cuenta-nro {
+    background: rgba(59, 130, 246, .18);
+    border-color: rgba(147, 197, 253, .38);
+    color: #93c5fd;
+}
+[data-theme="dark"] .sic-rsp-sin-cuenta {
+    color: #94a3b8;
+}
+[data-theme="dark"] .sic-badge-activo {
+    background: rgba(16, 185, 129, .18);
+    border-color: rgba(52, 211, 153, .38);
+    color: #6ee7b7;
+}
+[data-theme="dark"] .sic-badge-inactivo {
+    background: rgba(239, 68, 68, .18);
+    border-color: rgba(248, 113, 113, .4);
+    color: #fca5a5;
+}
+[data-theme="dark"] .sic-btn-xs-edit {
+    background: #1e293b;
+    color: #93c5fd;
+    border-color: #334155;
+}
+[data-theme="dark"] .sic-btn-xs-edit:hover {
+    background: #2563eb;
+    color: #ffffff;
+    border-color: #2563eb;
+}
+[data-theme="dark"] .sic-btn-soft {
+    background: #1e293b;
+    color: #e2e8f0;
+    border-color: #334155;
+}
+[data-theme="dark"] .sic-btn-soft:hover {
+    background: #334155;
+    color: #ffffff;
+}
+[data-theme="dark"] .sic-btn-excel {
+    background: rgba(16, 185, 129, .16);
+    color: #6ee7b7;
+    border-color: rgba(52, 211, 153, .38);
+}
+[data-theme="dark"] .sic-btn-excel:hover {
+    background: rgba(16, 185, 129, .26);
+    color: #a7f3d0;
+}
+[data-theme="dark"] .sic-modal .modal-body {
+    background: #0c1427;
+}
+[data-theme="dark"] .sic-form-section,
+[data-theme="dark"] .sic-modal-footer {
+    background: #111c33;
+    border-color: #24344d;
+}
+[data-theme="dark"] .sic-form-section-head {
+    border-bottom-color: #1e293b;
+}
+[data-theme="dark"] .sic-form-section-title {
+    color: #93c5fd;
+}
+[data-theme="dark"] .sic-section-icon,
+[data-theme="dark"] .sic-rsp-pill-ejercicio {
+    background: #1e293b;
+    color: #93c5fd;
+    border-color: #334155;
+}
+[data-theme="dark"] .sic-detail-label,
+[data-theme="dark"] .sic-modal .label,
+[data-theme="dark"] .sic-rsp-help-text,
+[data-theme="dark"] .sic-modal-footer-hint {
+    color: #94a3b8 !important;
+}
+[data-theme="dark"] .sic-detail-value {
+    background: #0f172a;
+    border-color: #24344d;
+    color: #f1f5f9;
+}
+[data-theme="dark"] .form-control.text-dark {
+    color: #f1f5f9 !important;
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+}
+[data-theme="dark"] .select2-container .select2-selection--single {
+    background-color: #0f172a !important;
+    border-color: #334155 !important;
+}
+[data-theme="dark"] .select2-container--default .select2-selection--single .select2-selection__rendered {
+    color: #f1f5f9 !important;
+}
+[data-theme="dark"] .select2-dropdown {
+    background-color: #111c33 !important;
+    border-color: #334155 !important;
+    color: #f1f5f9 !important;
+}
+[data-theme="dark"] .select2-search--dropdown {
+    background: #0c1427 !important;
+    border-bottom-color: #24344d !important;
+}
+[data-theme="dark"] .select2-search--dropdown .select2-search__field {
+    background: #0f172a !important;
+    color: #f1f5f9 !important;
+    border-color: #334155 !important;
+}
+[data-theme="dark"] .select2-results__option {
+    color: #e2e8f0 !important;
+}
+
+
+/* ── Trabajador Centro de Costo y Configuración Masiva por Periodo ──────── */
+.sic-tcc-bulk-card {
+    border-left: 4px solid #1d3a6d !important;
+}
+.sic-tcc-bulk-note {
+    font-size: 12.5px;
+    color: #64748b;
+}
+.sic-tcc-dot-liquidado {
+    background: #f59e0b;
+}
+.sic-tabulator .tabulator-row.sic-row-liquidado {
+    background-color: #fffbeb !important;
+}
+.sic-tabulator .tabulator-row.sic-row-liquidado:hover {
+    background-color: #fef3c7 !important;
+}
+.sic-tabulator input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    accent-color: #1d3a6d;
+    cursor: pointer;
+}
+
+[data-theme="dark"] .sic-tcc-bulk-card {
+    border-left-color: #f59e0b !important;
+}
+[data-theme="dark"] .sic-tcc-bulk-note {
+    color: #94a3b8;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-inactivo {
+    background-color: rgba(239, 68, 68, .12) !important;
+    color: #fecaca;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-inactivo:hover {
+    background-color: rgba(239, 68, 68, .2) !important;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-liquidado {
+    background-color: rgba(245, 158, 11, .14) !important;
+    color: #fde68a;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-liquidado:hover {
+    background-color: rgba(245, 158, 11, .24) !important;
+}
+[data-theme="dark"] .sic-tabulator input[type="checkbox"] {
+    accent-color: #fbbf24;
+}
+
+/* ── Asientos Laborales / Planillas (gestion-asiento-planilla) ──────────── */
+.sic-ap-col-accion {
+    overflow: visible !important;
+}
+.sic-ap-btn-accion {
+    padding: 5px 12px !important;
+    font-size: 12.5px !important;
+    gap: 5px;
+}
+.sic-ap-menu {
+    min-width: 245px;
+    border-radius: 10px;
+    border: 1px solid #e2e8f0;
+    padding: 6px;
+    z-index: 1080;
+}
+.sic-ap-menu .dropdown-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 7px;
+    padding: 7px 10px;
+    font-size: 13px;
+    font-weight: 500;
+    color: #1e293b;
+}
+.sic-ap-menu .dropdown-item:hover {
+    background-color: #eff6ff;
+    color: #1d3a6d;
+}
+.sic-ap-modal-table {
+    margin-top: 4px;
+}
+.sic-tabulator .tabulator-row.sic-ap-row-destino {
+    background-color: #f8fafc !important;
+    color: #475569;
+    font-style: italic;
+}
+
+[data-theme="dark"] .sic-ap-menu {
+    background-color: #111c33;
+    border-color: #334155;
+}
+[data-theme="dark"] .sic-ap-menu .dropdown-item {
+    color: #e2e8f0;
+}
+[data-theme="dark"] .sic-ap-menu .dropdown-item:hover {
+    background-color: #1e293b;
+    color: #fbbf24;
+}
+[data-theme="dark"] .sic-ap-menu .dropdown-divider {
+    border-top-color: #334155;
+}
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-ap-row-destino {
+    background-color: rgba(148, 163, 184, .08) !important;
+    color: #cbd5e1;
+}
