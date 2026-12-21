@@ -845,3 +845,197 @@
     color: #fde68a !important;
     border: 1px solid rgba(251, 191, 36, .45);
 }
+
+/* Filtros uniformes y alineados */
+.sic-filtros .select2-container {
+    width: 100% !important;
+}
+.sic-filtros .form-label {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: block;
+    margin-bottom: 0.35rem;
+}
+.sic-filtros .form-group,
+.sic-filtros .position-relative,
+.sic-filtros .form-control,
+.sic-filtros .form-select {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+.sic-filtros > [class*="col-"] > [class*="col-"] {
+    width: 100% !important;
+    max-width: 100% !important;
+    flex: 0 0 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+}
+
+/* Panel de Asiento Contable (Registro Diario) */
+.sic-asiento-panel {
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: 0 4px 16px rgba(15, 37, 74, 0.08);
+}
+.sic-asiento-header {
+    background: linear-gradient(135deg, #1d3a6d 0%, #0f254a 100%) !important;
+    color: #ffffff !important;
+    padding: 0.9rem 1.25rem !important;
+    border-radius: 0.5rem 0.5rem 0 0 !important;
+}
+.sic-btn-warning {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+.sic-btn-warning:hover {
+    background: #fde68a;
+    color: #78350f;
+}
+.sic-leyenda-estados {
+    display: flex;
+    align-items: center;
+    gap: 1.25rem;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #475569;
+}
+.sic-leyenda-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+}
+.sic-leyenda-dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.sic-dot-emitido {
+    background-color: #1d3a6d;
+}
+.sic-dot-anulado {
+    background-color: #ef4444;
+}
+.sic-totales-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(110px, 1fr));
+    gap: 0.5rem;
+    overflow-x: auto;
+}
+.sic-total-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    padding: 0.55rem 0.75rem;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+}
+.sic-total-card-main {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+.sic-total-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #64748b;
+    text-transform: uppercase;
+}
+.sic-total-val {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: #0f172a;
+    font-variant-numeric: tabular-nums;
+}
+.sic-tabulator .tabulator-row.sic-fila-destino,
+.sic-tabulator .tabulator-row.tabulator-row-even.sic-fila-destino,
+.sic-tabulator .tabulator-row.tabulator-selected.sic-fila-destino {
+    background-color: #3b6ea5 !important;
+    color: #ffffff !important;
+}
+.sic-tabulator .tabulator-row.sic-fila-destino .tabulator-cell {
+    color: #ffffff !important;
+    background-color: transparent !important;
+}
+
+/* ── Tabulator Compacto / Grilla Cuadrada (reportes contables densos) ── */
+.sic-tabulator.sic-tabulator-compact {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 12px;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header .tabulator-col {
+    border-right: 1px solid rgba(255, 255, 255, .20) !important;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header .tabulator-col.tabulator-col-group > .tabulator-col-content {
+    padding: 5px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, .22);
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header .tabulator-col.tabulator-col-group .tabulator-col-title {
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 10.5px;
+    text-align: center;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header .tabulator-col:not(.tabulator-col-group) > .tabulator-col-content {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    padding: 6px 6px 6px 6px;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header .tabulator-col:not(.tabulator-col-group) .tabulator-col-title-holder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 auto;
+    min-height: 26px;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header .tabulator-col:not(.tabulator-col-group) .tabulator-col-title {
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 10.5px;
+    letter-spacing: .015em;
+    text-align: center;
+    padding-right: 12px;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header-filter {
+    margin-top: 6px;
+    width: 100%;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-header-filter input,
+.sic-tabulator.sic-tabulator-compact .tabulator-header-filter select {
+    height: 26px;
+    padding: 2px 6px;
+    font-size: 11.5px;
+    border-radius: 4px;
+    border: 1px solid #cbd5e1;
+    margin-top: 0;
+    box-sizing: border-box;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-row {
+    border-bottom: 1px solid #e2e8f0;
+    min-height: 28px;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-row.tabulator-row-even {
+    background-color: #f8fafc;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-cell {
+    padding: 5px 7px;
+    border-right: 1px solid #e2e8f0 !important;
+    font-size: 12px;
+    line-height: 1.25;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-calcs-holder {
+    border-top: 2px solid #1d3a6d !important;
+    background: #eef4ff !important;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-calcs-holder .tabulator-row {
+    background: #eef4ff !important;
+    font-weight: 700;
+}
+.sic-tabulator.sic-tabulator-compact .tabulator-calcs-holder .tabulator-cell {
+    border-right: 1px solid #cbd5e1 !important;
+    color: #0f254a;
+}
