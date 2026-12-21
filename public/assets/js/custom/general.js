@@ -181,11 +181,38 @@
 
 	// Auto-enfocar el buscador de Select2 al abrir (compatible con modales Bootstrap 5)
 	if (window.jQuery) {
+		var _s2LastMouseX = null;
+		var _s2LastMouseY = null;
+
 		$(document).on('select2:open', function () {
 			setTimeout(function () {
 				var field = document.querySelector('.select2-container--open .select2-search__field');
 				if (field) { field.focus(); }
 			}, 10);
+		});
+
+		// Evitar que el scroll con teclado en Select2 dispare mouseenter falso y devuelva el cursor arriba
+		$(document).on('keydown', '.select2-search__field, .select2-selection', function (e) {
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
+				var $opts = $('.select2-container--open .select2-results__options');
+				if ($opts.length) {
+					$opts.addClass('sic-s2-keyboard');
+					requestAnimationFrame(function () {
+						var active = $opts.find('.select2-results__option--highlighted')[0];
+						if (active && typeof active.scrollIntoView === 'function') {
+							active.scrollIntoView({ block: 'nearest' });
+						}
+					});
+				}
+			}
+		});
+
+		$(document).on('mousemove', function (e) {
+			if (_s2LastMouseX !== null && (_s2LastMouseX !== e.clientX || _s2LastMouseY !== e.clientY)) {
+				$('.select2-results__options.sic-s2-keyboard').removeClass('sic-s2-keyboard');
+			}
+			_s2LastMouseX = e.clientX;
+			_s2LastMouseY = e.clientY;
 		});
 	}
 
