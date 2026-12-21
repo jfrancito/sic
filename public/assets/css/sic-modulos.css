@@ -845,3 +845,681 @@
     color: #fde68a !important;
     border: 1px solid rgba(251, 191, 36, .45);
 }
+
+
+/* ── Módulo Costos de Producción (gestion-ple-kardex-envases) ─────────── */
+.sic-cp-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, .04);
+}
+.sic-cp-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 16px;
+    background: #f1f5f9;
+    border-bottom: 1px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 700;
+    color: #0f254a;
+}
+.sic-cp-card-val {
+    border: 2px solid #16a34a;
+}
+.sic-cp-card-head-val {
+    background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+    color: #ffffff;
+    border-bottom-color: #15803d;
+}
+.sic-cp-subhead-val {
+    padding: 9px 16px;
+    background: #f0fdf4;
+    border-top: 1px solid #bbf7d0;
+    border-bottom: 1px solid #bbf7d0;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #166534;
+}
+.sic-cp-empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 36px 20px;
+    background: #f8fafc;
+    border: 1px dashed #cbd5e1;
+    border-radius: 12px;
+    color: #64748b;
+    font-size: 13.5px;
+}
+.sic-cp-empty i {
+    font-size: 20px;
+    color: #1d3a6d;
+}
+.sic-cp-hint-op {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 14px;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    border-radius: 10px;
+    color: #1e3a8a;
+    font-size: 12.5px;
+}
+.sic-cp-extra-reports {
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+}
+.sic-cp-extra-title {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    margin-bottom: 10px;
+}
+.sic-cp-factor-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-radius: 9px;
+    background: #f0f9ff;
+    border: 1px solid #bae6fd;
+    color: #0369a1;
+    font-size: 12.5px;
+}
+.sic-cp-factor-box code {
+    color: #0f254a;
+    font-weight: 700;
+    font-size: 13px;
+}
+
+/* Filas jerárquicas y semaforización en Tabulator para Costos de Producción */
+.sic-tabulator .tabulator-row.sic-cp-row-seccion {
+    background: #e2e8f0 !important;
+    font-weight: 800;
+    color: #0f254a;
+    text-transform: uppercase;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-subseccion {
+    background: #f8fafc !important;
+    font-weight: 700;
+    color: #475569;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-descuento {
+    background: #fef2f2 !important;
+    font-weight: 700;
+    color: #991b1b;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-descuento .tabulator-cell {
+    color: #b91c1c;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-subtotal {
+    background: #cbd5e1 !important;
+    font-weight: 800;
+    color: #0f172a;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-subtotal-det {
+    background: #fef9c3 !important;
+    font-weight: 800;
+    color: #854d0e;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-total-general {
+    background: #1e293b !important;
+    font-weight: 800;
+    color: #ffffff;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-total-general .tabulator-cell {
+    color: #ffffff !important;
+}
+.sic-tabulator .tabulator-row.sic-cp-row-total-val {
+    background: #bbf7d0 !important;
+    font-weight: 800;
+    color: #166534;
+}
+.sic-cp-cell-ok {
+    background: #bbf7d0 !important;
+    color: #166534 !important;
+    font-weight: 800 !important;
+}
+.sic-cp-cell-redondeo {
+    background: #d9dcc0 !important;
+    color: #166534 !important;
+    font-weight: 800 !important;
+}
+.sic-cp-cell-error {
+    background: #fca5a5 !important;
+    color: #991b1b !important;
+    font-weight: 800 !important;
+}
+.sic-cp-col-op-clickable {
+    cursor: pointer !important;
+    text-decoration: underline !important;
+    color: #fde68a !important;
+}
+.sic-cp-col-op-clickable:hover {
+    background: #1e3a8a !important;
+    color: #fef08a !important;
+}
+.sic-cp-cell-cu-final {
+    background: #cbd5e1 !important;
+    color: #0f172a !important;
+    font-weight: 800 !important;
+}
+
+
+/* ── Módulo Kardex de Existencias / Cáscara (gestion-kardex-cascara) ──── */
+.sic-tabulator .tabulator-row.sic-kc-row-apertura {
+    background: #eff6ff !important;
+    font-weight: 700;
+    color: #1e3a8a;
+}
+.sic-tabulator .tabulator-row.sic-kc-row-if {
+    background: #f1f5f9 !important;
+    font-weight: 800;
+    color: #0f172a;
+}
+.sic-tabulator .tabulator-row.sic-kc-row-saldo {
+    background: #f8fafc !important;
+    font-weight: 700;
+    color: #334155;
+}
+.sic-kc-cell-ok {
+    background: #c6efce !important;
+    color: #006100 !important;
+    font-weight: 800 !important;
+}
+.sic-kc-cell-error {
+    background: #ffc7ce !important;
+    color: #9c0006 !important;
+    font-weight: 800 !important;
+}
+
+
+/* ── Módulo Resumen / Ecuación Costo Venta (gestion-resumen-costo) ────── */
+.sic-tabulator .tabulator-row.sic-rc-row-bold {
+    font-weight: 700;
+    color: #0f254a;
+}
+.sic-tabulator .tabulator-row.sic-rc-row-total-cv {
+    background: #f4b084 !important;
+    font-weight: 800;
+    color: #0f172a;
+}
+.sic-rc-desc-warm {
+    background: #fef3eb !important;
+    font-weight: 600;
+    color: #0f254a;
+}
+
+
+/* ── Módulo Costo Producción vs 90 (gestion-costo-produccion-vs-90) ───── */
+.sic-vs90-warning {
+    background: #f6c163 !important;
+    color: #0f172a !important;
+    font-weight: 700 !important;
+}
+
+
+/* ── Módulo Costo Servicio vs 70 (gestion-costo-servicio-vs-70) ───────── */
+.sic-vs70-ok {
+    background: #d4edda !important;
+    color: #155724 !important;
+    font-weight: 700 !important;
+}
+
+
+/* ── Módulo Saldos Kardex por Procesos (gestion-saldo-kardex-procesos) ── */
+.sic-skp-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    letter-spacing: .01em;
+}
+.sic-skp-code {
+    font-weight: 700;
+    color: #475569;
+}
+.sic-skp-doc {
+    font-weight: 600;
+    color: #0f766e;
+}
+.sic-skp-cant {
+    font-weight: 700;
+    color: #0284c7;
+}
+.sic-skp-total {
+    font-weight: 800;
+    color: #16a34a;
+}
+
+
+/* ── Módulo Inventario vs 20 (gestion-inventario-vs-20) ───────────────── */
+.sic-iv20-ok {
+    background: #d4edda !important;
+    color: #155724 !important;
+    font-weight: 700 !important;
+}
+.sic-iv20-warn {
+    background: #f6c163 !important;
+    color: #856404 !important;
+    font-weight: 700 !important;
+}
+.sic-iv20-link {
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+}
+.sic-iv20-link-compras  { color: #1f3a60; }
+.sic-iv20-link-internos { color: #2980b9; }
+.sic-iv20-link-ventas   { color: #1e8449; }
+.sic-iv20-link-salint   { color: #c0392b; }
+.sic-iv20-link-kx       { color: #1b4f72; }
+.sic-iv20-link-otros    { color: #7d3c98; }
+.sic-iv20-modal-dialog {
+    max-width: 1420px;
+    width: 96%;
+}
+.sic-iv20-kpi {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 12px 14px;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #1d3a6d;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+    height: 100%;
+}
+.sic-iv20-kpi-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    font-weight: 700;
+    color: #64748b;
+}
+.sic-iv20-kpi-val {
+    font-size: 18px;
+    font-weight: 800;
+    color: #0f172a;
+    margin: 2px 0;
+}
+.sic-iv20-kpi-sub {
+    font-size: 11px;
+    color: #94a3b8;
+}
+.sic-iv20-search-wrap {
+    width: 280px;
+}
+.sic-iv20-filter-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    transition: all .15s ease;
+}
+.sic-iv20-filter-btn.active {
+    background: #1d3a6d;
+    color: #ffffff;
+    border-color: #1d3a6d;
+}
+.sic-iv20-badge-ok {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #86efac;
+}
+.sic-iv20-badge-warn {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #fcd34d;
+}
+.sic-iv20-badge-danger {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #fca5a5;
+}
+.sic-iv20-badge-info {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #e0f2fe;
+    color: #075985;
+    border: 1px solid #7dd3fc;
+}
+.sic-iv20-badge-purple {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    background: #f3e8ff;
+    color: #6b21a8;
+    border: 1px solid #d8b4fe;
+}
+.sic-iv20-ref {
+    font-size: 11px;
+    line-height: 1.3;
+    white-space: normal;
+}
+
+
+/* ── Módulo Distribución 90 (gestion-distribucion-90) ─────────────────── */
+.sic-d90-pill-legend {
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #eff6ff;
+    color: #1d3a6d;
+    border: 1px solid #bfdbfe;
+}
+.sic-d90-col-total {
+    background: #f1f5f9 !important;
+    font-weight: 700 !important;
+}
+.sic-d90-col-grand {
+    background: #d1ecf1 !important;
+    color: #0c5460 !important;
+    font-weight: 800 !important;
+}
+.sic-d90-col-grand-neg {
+    background: #f8d7da !important;
+    color: #721c24 !important;
+    font-weight: 800 !important;
+}
+.sic-tabulator .tabulator-row.sic-d90-row-total {
+    background: #e9ecef !important;
+    font-weight: 800 !important;
+    border-top: 2px solid #94a3b8 !important;
+}
+.sic-tabulator .tabulator-row.sic-d90-row-total90 {
+    background: #d9edf7 !important;
+    color: #1f3a60 !important;
+    font-weight: 800 !important;
+    border-top: 1px solid #95b3d7 !important;
+}
+.sic-d90-gran-total {
+    background: #d4edda !important;
+    color: #155724 !important;
+    font-weight: 800 !important;
+}
+.sic-d90-gran-total90 {
+    background: #b8cce4 !important;
+    color: #1f3a60 !important;
+    font-weight: 800 !important;
+}
+.sic-d90-val-pos { color: #1d4ed8; }
+.sic-d90-val-neg { color: #dc2626; font-weight: 700; }
+.sic-d90-val-zero { color: #94a3b8; }
+.sic-tabulator .tabulator-header .tabulator-col.sic-d90-grp-azul > .tabulator-col-content {
+    background: #b8cce4 !important;
+    color: #1f3a60 !important;
+}
+.sic-tabulator .tabulator-header .tabulator-col.sic-d90-sub-azul {
+    background: #dce6f1 !important;
+    color: #1f3a60 !important;
+}
+.sic-tabulator .tabulator-header .tabulator-col.sic-d90-grp-verde > .tabulator-col-content {
+    background: #c6d9a0 !important;
+    color: #274e13 !important;
+}
+.sic-tabulator .tabulator-header .tabulator-col.sic-d90-sub-verde {
+    background: #ebf1de !important;
+    color: #274e13 !important;
+}
+
+
+/* ── Módulo Procesar Kardex (gestion-procesar-kardex) ─────────────────── */
+.sic-pk-banner {
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    border-left: 5px solid #38bdf8;
+    border-radius: 14px;
+    padding: 18px 22px;
+    color: #f8fafc;
+    box-shadow: 0 10px 24px -8px rgba(15, 23, 42, .35);
+}
+.sic-pk-banner-spin {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: rgba(56, 189, 248, .16);
+    color: #38bdf8;
+    font-size: 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+@keyframes sicPkSpin {
+    from { transform: rotate(0deg); }
+    to   { transform: rotate(360deg); }
+}
+.sic-pk-spin {
+    display: inline-block;
+    animation: sicPkSpin 1.3s linear infinite;
+}
+.sic-pk-banner-sub {
+    font-size: 12px;
+    color: #94a3b8;
+}
+.sic-pk-banner-label {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 700;
+    color: #94a3b8;
+}
+.sic-pk-crono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 20px;
+    font-weight: 800;
+    color: #38bdf8;
+}
+.sic-pk-progress-box {
+    background: rgba(15, 23, 42, .62);
+    border: 1px solid #334155;
+    border-radius: 10px;
+    padding: 12px 14px;
+}
+.sic-pk-pct {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 14px;
+    font-weight: 800;
+    color: #38bdf8;
+}
+.sic-pk-pct-sede {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #34d399;
+}
+.sic-pk-progress-main {
+    height: 11px;
+    background: #334155;
+    border-radius: 6px;
+}
+.sic-pk-progress-main .progress-bar {
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    transition: width .4s ease;
+}
+.sic-pk-progress-sede {
+    height: 5px;
+    background: #1e293b;
+    border-radius: 4px;
+}
+.sic-pk-banner-detail {
+    font-size: 12px;
+    color: #cbd5e1;
+}
+.sic-pk-banner-hint {
+    font-size: 11px;
+    color: #94a3b8;
+}
+.sic-pk-metric {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 16px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+    height: 100%;
+}
+.sic-pk-metric-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+    color: #64748b;
+}
+.sic-pk-metric-val {
+    font-size: 24px;
+    font-weight: 800;
+    color: #0f172a;
+    margin-top: 2px;
+}
+.sic-pk-metric-val-sm {
+    font-size: 15px;
+    color: #7c3aed;
+}
+.sic-pk-metric-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 21px;
+}
+.sic-pk-metric-blue .sic-pk-metric-icon   { background: #eff6ff; color: #2563eb; }
+.sic-pk-metric-green .sic-pk-metric-icon  { background: #ecfdf5; color: #059669; }
+.sic-pk-metric-red .sic-pk-metric-icon    { background: #fef2f2; color: #dc2626; }
+.sic-pk-metric-purple .sic-pk-metric-icon { background: #f5f3ff; color: #7c3aed; }
+.sic-pk-alert-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    background: #e0f2fe;
+    border-left: 4px solid #0284c7;
+    color: #075985;
+    font-size: 12px;
+}
+.sic-pk-alert-warn {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-left: 4px solid #f59e0b;
+    color: #92400e;
+}
+.sic-pk-trace {
+    background: #1e1e1e;
+    color: #f87171;
+    border: 1px solid #7f1d1d;
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 11.5px;
+    max-height: 220px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    word-break: break-word;
+    margin-bottom: 0;
+}
+.sic-pk-acordeon-card {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, .04);
+}
+.sic-pk-acordeon-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+    user-select: none;
+    border-left: 5px solid #1d3a6d;
+    background: #ffffff;
+    transition: background .15s ease;
+}
+.sic-pk-acordeon-head:hover,
+.sic-pk-acordeon-head.acordeon-abierto {
+    background: #f8fafc;
+}
+.sic-pk-acordeon-body {
+    padding: 16px;
+    border-top: 1px solid #e2e8f0;
+    background: #f1f5f9;
+}
+.sic-pk-table-wrap {
+    max-height: 390px;
+    overflow-y: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+}
+.sic-pk-table {
+    font-size: 11.5px;
+}
+.sic-pk-table thead th {
+    position: sticky;
+    top: 0;
+    background: #1d3a6d;
+    color: #ffffff;
+    z-index: 3;
+    vertical-align: middle;
+}
+.sic-pk-table .sic-pk-th-kx     { background: #1e3a8a !important; }
+.sic-pk-table .sic-pk-th-kx-sub { background: #2563eb !important; }
+.sic-pk-table .sic-pk-th-ct     { background: #4c1d95 !important; }
+.sic-pk-table .sic-pk-th-ct-sub { background: #6d28d9 !important; }
+.text-purple { color: #6b21a8 !important; }
+.sic-pk-action-btn {
+    padding: 3px 7px;
+    font-size: 12px;
+    line-height: 1.2;
+    border-radius: 6px;
+}
