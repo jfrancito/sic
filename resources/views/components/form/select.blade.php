@@ -1,10 +1,3 @@
-@php
-	$defaultPlaceholder = isset($options['']) && trim((string) $options['']) !== ''
-		? trim((string) $options[''])
-		: 'Seleccione una opción';
-	$placeholderText = $placeholder ?? $defaultPlaceholder;
-@endphp
-
 <div class="col-lg-{{ $col }}">
 	<div class="form-group mb-4">
 		<label class="label text-secondary">{{ $label }}</label>
