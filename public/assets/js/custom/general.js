@@ -164,18 +164,24 @@
 		var $parent = modalParent ? $(modalParent) : $(document.body);
 		$ctx.find('select.form-select').each(function () {
 			var $s = $(this);
+			var esMultiple = $s.prop('multiple');
 			if ($s.hasClass('select2-hidden-accessible')) {
 				$s.select2('destroy');
 			}
-			$s.select2({
+			var opts = {
 				width: '100%',
 				minimumResultsForSearch: 0,
 				dropdownParent: $parent,
+				closeOnSelect: !esMultiple,
 				language: {
 					noResults: function () { return 'No se encontraron resultados'; },
 					searching: function () { return 'Buscando…'; }
 				}
-			});
+			};
+			if (esMultiple) {
+				opts.placeholder = $s.attr('data-placeholder') || 'Seleccione una o más opciones';
+			}
+			$s.select2(opts);
 		});
 	};
 
@@ -419,11 +425,11 @@
 
 				// Calcular anchos automáticos
 				var widths = cols.map(function (c) {
-					return Math.max(String(c.title || c.field).length + 4, 12);
+					return Math.max(String(c.titleDownload || c.title || c.field).length + 4, 12);
 				});
 
 				// Fila de encabezados
-				var headerRow = ws.addRow(cols.map(function (c) { return c.title || c.field; }));
+				var headerRow = ws.addRow(cols.map(function (c) { return c.titleDownload || c.title || c.field; }));
 				headerRow.height = 26;
 				headerRow.eachCell(function (cell) {
 					cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -473,6 +479,9 @@
 							horizontal: def.hozAlign === 'right' ? 'right' : (def.hozAlign === 'center' ? 'center' : 'left')
 						};
 						cell.border = thinBorder;
+						if (def.excelNumFmt && typeof cell.value === 'number') {
+							cell.numFmt = def.excelNumFmt;
+						}
 						if (esNivel1) {
 							cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4FF' } };
 						} else if (esPar) {
@@ -526,7 +535,10 @@
 			// Ignorar campos dentro de contenedores ocultos (.ocultar o tab-pane inactivo)
 			if ($el.closest('.ocultar').length) { return; }
 
-			var val = ($el.val() === null || $el.val() === undefined) ? '' : String($el.val()).trim();
+			var rawVal = $el.val();
+			var val = Array.isArray(rawVal)
+				? rawVal.filter(function (v) { return String(v).trim() !== ''; }).join(',')
+				: ((rawVal === null || rawVal === undefined) ? '' : String(rawVal).trim());
 			var label = $el.closest('.form-group').closest('div[class*="col-"]').find('label.label, label.form-label').first().text()
 				|| $el.attr('name')
 				|| 'Campo';
@@ -567,7 +579,7 @@
 			if (invalido) {
 				$el.addClass('sic-is-invalid');
 				if ($el.hasClass('select2-hidden-accessible')) {
-					$el.next('.select2-container').find('.select2-selection--single').addClass('sic-is-invalid');
+					$el.next('.select2-container').find('.select2-selection--single, .select2-selection--multiple').addClass('sic-is-invalid');
 				}
 				if (!$primerInvalido) { $primerInvalido = $el; }
 				errores.push(msg);
@@ -605,7 +617,7 @@
 			var $el = $(this);
 			$el.removeClass('sic-is-invalid');
 			if ($el.hasClass('select2-hidden-accessible')) {
-				$el.next('.select2-container').find('.select2-selection--single').removeClass('sic-is-invalid');
+				$el.next('.select2-container').find('.select2-selection--single, .select2-selection--multiple').removeClass('sic-is-invalid');
 			}
 		});
 	}
@@ -620,9 +632,9 @@
 			.filter(function (def) { return def && def.field && def.download !== false; });
 
 		var rows = tabla.getData('active') || [];
-		var widths = cols.map(function (c) { return Math.max(String(c.title || c.field).length + 4, 12); });
+		var widths = cols.map(function (c) { return Math.max(String(c.titleDownload || c.title || c.field).length + 4, 12); });
 
-		var headerRow = ws.addRow(cols.map(function (c) { return c.title || c.field; }));
+		var headerRow = ws.addRow(cols.map(function (c) { return c.titleDownload || c.title || c.field; }));
 		headerRow.height = 26;
 		headerRow.eachCell(function (cell) {
 			cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
