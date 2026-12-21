@@ -1040,3 +1040,211 @@
     border-right: 1px solid #cbd5e1 !important;
     color: #0f254a;
 }
+
+/* ── Conciliación (Cuentas / Bancas / 60-90 / Nava), Cuadres y Situación Financiera ── */
+.sic-leyenda-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+.sic-leyenda-label {
+    font-size: .8rem;
+    font-weight: 700;
+    color: #475569;
+    margin-right: .25rem;
+}
+.sic-pill-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+}
+.sic-filter-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .35rem .75rem;
+    border-radius: 999px;
+    font-size: .76rem;
+    font-weight: 700;
+    border: 1.5px solid #cbd5e1;
+    background: #f8fafc;
+    color: #334155;
+    cursor: pointer;
+    transition: all .15s ease;
+}
+.sic-filter-pill:hover { transform: translateY(-1px); }
+.sic-filter-pill.active { box-shadow: 0 0 0 2px rgba(29, 58, 109, .28); }
+.sic-pill-todos        { background: #64748b; color: #fff; border-color: #475569; }
+.sic-pill-solo-sic     { background: #ffe0b2; color: #7c2d12; border-color: #fdba74; }
+.sic-pill-solo-ext     { background: #fff9c4; color: #713f12; border-color: #fde047; }
+.sic-pill-coincide     { background: #ffffff; color: #1e293b; border-color: #cbd5e1; }
+.sic-pill-desconocido  { background: #e2e3e5; color: #334155; border-color: #cbd5e1; }
+.sic-pill-err          { background: #fef2f2; color: #dc2626; border-color: #fecaca; }
+.sic-pill-err.active   { background: #dc2626; color: #fff; }
+.sic-pill-v1           { background: #eff6ff; color: #2563eb; border-color: #bfdbfe; }
+.sic-pill-v1.active    { background: #2563eb; color: #fff; }
+.sic-pill-v2           { background: #fefce8; color: #ca8a04; border-color: #fef08a; }
+.sic-pill-v2.active    { background: #ca8a04; color: #fff; }
+.sic-pill-v3           { background: #faf5ff; color: #9333ea; border-color: #e9d5ff; }
+.sic-pill-v3.active    { background: #9333ea; color: #fff; }
+.sic-pill-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: .7rem;
+    font-weight: 800;
+    background: rgba(15, 23, 42, .12);
+}
+
+.sic-tabulator .tabulator-row.sic-row-solo-sic       { background-color: #ffe0b2 !important; color: #1e293b; }
+.sic-tabulator .tabulator-row.sic-row-solo-ext       { background-color: #fff9c4 !important; color: #1e293b; }
+.sic-tabulator .tabulator-row.sic-row-desconocido    { background-color: #e2e3e5 !important; color: #1e293b; }
+.sic-tabulator .tabulator-row.sic-fila-descuadrada   { background-color: #fee2e2 !important; color: #7f1d1d; }
+.sic-tabulator .tabulator-row.sic-fila-cuadrada      { background-color: #dcfce7 !important; color: #14532d; }
+.sic-tabulator .tabulator-row.sic-row-conciliado     { background-color: #e8f5e9 !important; }
+.sic-tabulator .tabulator-row.sic-row-diferencia     { background-color: #fff8e1 !important; }
+.sic-tabulator .tabulator-row.sic-row-error          { background-color: #ffebee !important; }
+
+.sic-tabulator .tabulator-row.sic-sf-cab-b,
+.sic-tabulator .tabulator-row.sic-sf-cab-gh          { background-color: #dbeafe !important; font-weight: 700; }
+.sic-tabulator .tabulator-row.sic-sf-cab-c,
+.sic-tabulator .tabulator-row.sic-sf-cab-f           { background-color: #eff6ff !important; font-weight: 700; }
+.sic-tabulator .tabulator-row.sic-sf-cab-d           { background-color: #f8fafc !important; font-weight: 600; }
+
+.sic-tabulator .tabulator-row.sic-tree-n1            { background-color: #0f172a !important; color: #ffffff !important; font-weight: 700; }
+.sic-tabulator .tabulator-row.sic-tree-n2            { background-color: #f1f5f9 !important; color: #1e293b !important; font-weight: 700; }
+.sic-tabulator .tabulator-row.sic-tree-n3            { background-color: #3b82f6 !important; color: #ffffff !important; font-weight: 600; }
+.sic-tabulator .tabulator-row.sic-tree-n1 .tabulator-cell,
+.sic-tabulator .tabulator-row.sic-tree-n3 .tabulator-cell { color: #ffffff !important; }
+
+.sic-ruc-sic       { color: #0d47a1; font-weight: 700; cursor: pointer; }
+.sic-ruc-ext       { color: #1b5e20; font-weight: 700; cursor: pointer; }
+.sic-dif-error     { color: #dc2626; font-weight: 700; }
+.sic-dif-ok        { color: #16a34a; font-weight: 700; }
+.sic-dif-muted     { color: #94a3b8; }
+.sic-mismatch-val  { color: #dc2626; font-weight: 700; font-style: italic; }
+.sic-badge-check   { color: #16a34a; font-size: 1rem; }
+.sic-badge-error   { color: #dc2626; font-size: 1rem; }
+
+.sic-nava-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+}
+.sic-nava-status-ok   { background-color: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; }
+.sic-nava-status-warn { background-color: #fff3e0; color: #e65100; border: 1px solid #ffe0b2; }
+
+.sic-kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: .75rem;
+}
+.sic-kpi-card {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #1d3a6d;
+    border-radius: 10px;
+    padding: .85rem 1.05rem;
+    text-align: center;
+}
+.sic-kpi-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; font-weight: 700; margin-bottom: .2rem; color: #475569; }
+.sic-kpi-value,
+.sic-kpi-val   { font-size: 1.35rem; font-weight: 800; line-height: 1.2; color: #0f172a; }
+.sic-kpi-total { background: #e0e7ff; border-color: #c7d2fe; border-left-color: #4f46e5; color: #312e81; }
+.sic-kpi-ok    { background: #d1fae5; border-color: #a7f3d0; border-left-color: #10b981; color: #065f46; }
+.sic-kpi-error { background: #fee2e2; border-color: #fecaca; border-left-color: #ef4444; color: #991b1b; }
+.sic-kpi-card.sic-kpi-success { border-left-color: #10b981; background: #ecfdf5; }
+.sic-kpi-card.sic-kpi-warning { border-left-color: #f59e0b; background: #fffbeb; }
+.sic-kpi-card.sic-kpi-danger  { border-left-color: #ef4444; background: #fef2f2; }
+.sic-kpi-card.sic-kpi-info    { border-left-color: #3b82f6; background: #eff6ff; }
+.sic-kpi-total .sic-kpi-label, .sic-kpi-total .sic-kpi-value { color: #312e81; }
+.sic-kpi-ok .sic-kpi-label, .sic-kpi-ok .sic-kpi-value       { color: #065f46; }
+.sic-kpi-error .sic-kpi-label, .sic-kpi-error .sic-kpi-value { color: #991b1b; }
+
+.sic-resumen-mov  { display: flex; flex-wrap: wrap; gap: .5rem; }
+.sic-resumen-item { padding: .45rem .85rem; border-radius: 8px; font-size: .8rem; font-weight: 600; }
+.sic-res-info     { background: #dbeafe; color: #1e40af; }
+.sic-res-debe     { background: #d1fae5; color: #065f46; }
+.sic-res-haber    { background: #fee2e2; color: #991b1b; }
+.sic-res-neutral  { background: #f1f5f9; color: #334155; }
+.sic-meta-label   { display: block; font-size: .7rem; text-transform: uppercase; font-weight: 700; color: #64748b; }
+.sic-meta-val     { font-size: .85rem; color: #0f172a; }
+
+.sic-vbc-asientos-bar {
+    background: linear-gradient(135deg, #1d3a6d 0%, #0f254a 100%);
+    color: #ffffff;
+    padding: 10px 16px;
+    border-radius: 8px;
+}
+.sic-ccb-final-row { background-color: #f1f5f9; border-top: 2px solid #cbd5e1; }
+
+/* ── Soporte Modo Oscuro [data-theme="dark"] para módulos de conciliación y cuadres ── */
+[data-theme="dark"] .sic-leyenda-label { color: #cbd5e1; }
+[data-theme="dark"] .sic-filter-pill { background: #1e293b; color: #e2e8f0; border-color: #334155; }
+[data-theme="dark"] .sic-pill-todos        { background: #475569; color: #f8fafc; border-color: #64748b; }
+[data-theme="dark"] .sic-pill-solo-sic     { background: rgba(251, 146, 60, .22); color: #fed7aa; border-color: rgba(251, 146, 60, .45); }
+[data-theme="dark"] .sic-pill-solo-ext     { background: rgba(250, 204, 21, .2); color: #fef08a; border-color: rgba(250, 204, 21, .45); }
+[data-theme="dark"] .sic-pill-coincide     { background: #1e293b; color: #f1f5f9; border-color: #475569; }
+[data-theme="dark"] .sic-pill-desconocido  { background: #334155; color: #e2e8f0; border-color: #475569; }
+[data-theme="dark"] .sic-pill-err          { background: rgba(239, 68, 68, .18); color: #fca5a5; border-color: rgba(239, 68, 68, .4); }
+[data-theme="dark"] .sic-pill-err.active   { background: #dc2626; color: #fff; }
+[data-theme="dark"] .sic-pill-v1           { background: rgba(59, 130, 246, .18); color: #93c5fd; border-color: rgba(59, 130, 246, .4); }
+[data-theme="dark"] .sic-pill-v1.active    { background: #2563eb; color: #fff; }
+[data-theme="dark"] .sic-pill-v2           { background: rgba(234, 179, 8, .18); color: #fde047; border-color: rgba(234, 179, 8, .4); }
+[data-theme="dark"] .sic-pill-v2.active    { background: #ca8a04; color: #fff; }
+[data-theme="dark"] .sic-pill-v3           { background: rgba(168, 85, 247, .18); color: #d8b4fe; border-color: rgba(168, 85, 247, .4); }
+[data-theme="dark"] .sic-pill-v3.active    { background: #9333ea; color: #fff; }
+
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-solo-sic     { background-color: rgba(251, 146, 60, .20) !important; color: #ffedd5; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-solo-ext     { background-color: rgba(250, 204, 21, .16) !important; color: #fef9c3; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-desconocido  { background-color: rgba(148, 163, 184, .18) !important; color: #e2e8f0; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-fila-descuadrada { background-color: rgba(239, 68, 68, .22) !important; color: #fecaca; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-fila-cuadrada    { background-color: rgba(34, 197, 94, .18) !important; color: #bbf7d0; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-conciliado   { background-color: rgba(16, 185, 129, 0.18) !important; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-diferencia   { background-color: rgba(245, 158, 11, 0.18) !important; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-row-error        { background-color: rgba(239, 68, 68, 0.18) !important; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-sf-cab-b,
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-sf-cab-gh        { background-color: rgba(59, 130, 246, 0.25) !important; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-sf-cab-c,
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-sf-cab-f         { background-color: rgba(59, 130, 246, 0.15) !important; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-sf-cab-d         { background-color: rgba(148, 163, 184, 0.12) !important; }
+[data-theme="dark"] .sic-tabulator .tabulator-row.sic-tree-n2          { background-color: #1e293b !important; color: #e2e8f0 !important; }
+
+[data-theme="dark"] .sic-ruc-sic       { color: #93c5fd; }
+[data-theme="dark"] .sic-ruc-ext       { color: #86efac; }
+[data-theme="dark"] .sic-dif-error     { color: #f87171; }
+[data-theme="dark"] .sic-dif-ok        { color: #4ade80; }
+[data-theme="dark"] .sic-mismatch-val  { color: #f87171; }
+[data-theme="dark"] .sic-badge-check   { color: #4ade80; }
+[data-theme="dark"] .sic-badge-error   { color: #f87171; }
+
+[data-theme="dark"] .sic-nava-status-ok   { background-color: rgba(16, 185, 129, 0.16); color: #6ee7b7; border-color: rgba(16, 185, 129, 0.35); }
+[data-theme="dark"] .sic-nava-status-warn { background-color: rgba(245, 158, 11, 0.16); color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); }
+
+[data-theme="dark"] .sic-kpi-card  { background: #1e293b; border-color: #334155; }
+[data-theme="dark"] .sic-kpi-label { color: #94a3b8; }
+[data-theme="dark"] .sic-kpi-value,
+[data-theme="dark"] .sic-kpi-val   { color: #f8fafc; }
+[data-theme="dark"] .sic-kpi-total { background: rgba(99, 102, 241, .2); border-color: rgba(99, 102, 241, .4); color: #c7d2fe; }
+[data-theme="dark"] .sic-kpi-ok    { background: rgba(16, 185, 129, .2); border-color: rgba(16, 185, 129, .4); color: #a7f3d0; }
+[data-theme="dark"] .sic-kpi-error { background: rgba(239, 68, 68, .2); border-color: rgba(239, 68, 68, .4); color: #fecaca; }
+[data-theme="dark"] .sic-kpi-total .sic-kpi-label, [data-theme="dark"] .sic-kpi-total .sic-kpi-value { color: #c7d2fe; }
+[data-theme="dark"] .sic-kpi-ok .sic-kpi-label, [data-theme="dark"] .sic-kpi-ok .sic-kpi-value       { color: #a7f3d0; }
+[data-theme="dark"] .sic-kpi-error .sic-kpi-label, [data-theme="dark"] .sic-kpi-error .sic-kpi-value { color: #fecaca; }
+
+[data-theme="dark"] .sic-res-info    { background: rgba(59, 130, 246, .22); color: #bfdbfe; }
+[data-theme="dark"] .sic-res-debe    { background: rgba(16, 185, 129, .22); color: #a7f3d0; }
+[data-theme="dark"] .sic-res-haber   { background: rgba(239, 68, 68, .22); color: #fecaca; }
+[data-theme="dark"] .sic-res-neutral { background: #1e293b; color: #cbd5e1; }
+[data-theme="dark"] .sic-meta-label  { color: #94a3b8; }
+[data-theme="dark"] .sic-meta-val    { color: #f1f5f9; }
+[data-theme="dark"] .sic-ccb-final-row { background-color: #1e293b; border-top-color: #475569; }
