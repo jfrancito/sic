@@ -398,11 +398,11 @@
 
 				// Calcular anchos automáticos
 				var widths = cols.map(function (c) {
-					return Math.max(String(c.title || c.field).length + 4, 12);
+					return Math.max(String(c.titleDownload || c.title || c.field).length + 4, 12);
 				});
 
 				// Fila de encabezados
-				var headerRow = ws.addRow(cols.map(function (c) { return c.title || c.field; }));
+				var headerRow = ws.addRow(cols.map(function (c) { return c.titleDownload || c.title || c.field; }));
 				headerRow.height = 26;
 				headerRow.eachCell(function (cell) {
 					cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -452,6 +452,9 @@
 							horizontal: def.hozAlign === 'right' ? 'right' : (def.hozAlign === 'center' ? 'center' : 'left')
 						};
 						cell.border = thinBorder;
+						if (def.excelNumFmt && typeof cell.value === 'number') {
+							cell.numFmt = def.excelNumFmt;
+						}
 						if (esNivel1) {
 							cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEEF4FF' } };
 						} else if (esPar) {

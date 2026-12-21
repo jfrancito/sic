@@ -5,14 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Modelo Asiento (migrado de App\Modelos\WEBAsiento de meta).
- * Tabla: WEB.asientos
+ * Modelo para la tabla WEB.asientos.
  */
 class Asiento extends Model
 {
-    protected $table      = 'WEB.asientos';
+    protected $table = 'WEB.asientos';
+    public $timestamps = false;
     protected $primaryKey = 'COD_ASIENTO';
-    public $incrementing  = false;
-    public $timestamps    = false;
-    protected $keyType    = 'string';
+    public $incrementing = false;
+    protected $keyType = 'string';
 }

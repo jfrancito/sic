@@ -5,14 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Modelo TipoCambio (migrado de App\Modelos\CMPTipoCambio de meta).
- * Tabla: CMP.TIPO_CAMBIO
+ * Modelo para la tabla CMP.TIPO_CAMBIO.
  */
 class TipoCambio extends Model
 {
-    protected $table      = 'CMP.TIPO_CAMBIO';
+    protected $table = 'CMP.TIPO_CAMBIO';
+    public $timestamps = false;
     protected $primaryKey = 'FEC_CAMBIO';
-    public $incrementing  = false;
-    public $timestamps    = false;
-    protected $keyType    = 'string';
+    public $incrementing = false;
+    protected $keyType = 'string';
 }
