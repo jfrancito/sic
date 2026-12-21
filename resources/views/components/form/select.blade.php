@@ -1,3 +1,10 @@
+@php
+	$defaultPlaceholder = isset($options['']) && trim((string) $options['']) !== ''
+		? trim((string) $options[''])
+		: 'Seleccione una opción';
+	$placeholderText = $placeholder ?? $defaultPlaceholder;
+@endphp
+
 <div class="col-lg-{{ $col }}">
 	<div class="form-group mb-4">
 		<label class="label text-secondary">{{ $label }}</label>
@@ -13,7 +20,7 @@
 				name="{{ $name }}" 
 				id="{{ $id ?? 'selectcampo' }}"
 				class="form-select form-control ps-5 h-55 custom-select-{{ preg_replace('/[^a-zA-Z0-9_\-]/', '', $name) }}"
-				{{ $esMultiple ? 'data-placeholder="Seleccione una o más opciones"' : '' }}
+				data-placeholder="{{ $esMultiple ? 'Seleccione una o más opciones' : $placeholderText }}"
 				{{ $esMultiple ? 'multiple' : '' }}
 				{{ $required ?? '' }}
 				{{ !empty($disabled) ? 'disabled' : '' }}
