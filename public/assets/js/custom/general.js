@@ -605,9 +605,9 @@
 			.filter(function (def) { return def && def.field && def.download !== false; });
 
 		var rows = tabla.getData('active') || [];
-		var widths = cols.map(function (c) { return Math.max(String(c.title || c.field).length + 4, 12); });
+		var widths = cols.map(function (c) { return Math.max(String(c.titleDownload || c.title || c.field).length + 4, 12); });
 
-		var headerRow = ws.addRow(cols.map(function (c) { return c.title || c.field; }));
+		var headerRow = ws.addRow(cols.map(function (c) { return c.titleDownload || c.title || c.field; }));
 		headerRow.height = 26;
 		headerRow.eachCell(function (cell) {
 			cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
