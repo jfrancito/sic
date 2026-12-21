@@ -161,8 +161,546 @@
 }
 
 /* Buscador rápido de tabla */
-.sic-buscador {
+.sic-buscador,
+input.form-control.sic-buscador,
+#filtroArchivoPle {
     max-width: 280px;
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+}
+input.form-control.sic-buscador::placeholder,
+#filtroArchivoPle::placeholder {
+    color: #94a3b8 !important;
+}
+
+/* Inputs de filtros en módulos SIC (misma apariencia que el buscador en modo oscuro) */
+#movimiento_cuenta input#digitos.form-control,
+#analisis_cuenta input#mes.form-control,
+#documentos_retencion input.form-control,
+[data-theme=dark] [data-idopcion] input.form-control,
+[data-theme=dark] input[type="date"].form-control,
+#reporte_integridad_ventas input[type="date"].form-control {
+    background-color: #ffffff !important;
+    color: #1e293b !important;
+    border-color: #cbd5e1 !important;
+    color-scheme: light;
+}
+#movimiento_cuenta input#digitos.form-control::placeholder,
+#analisis_cuenta input#mes.form-control::placeholder,
+#documentos_retencion input.form-control::placeholder,
+[data-theme=dark] [data-idopcion] input.form-control::placeholder {
+    color: #94a3b8 !important;
+}
+#movimiento_cuenta input#digitos.form-control:focus,
+#analisis_cuenta input#mes.form-control:focus,
+#documentos_retencion input.form-control:focus,
+[data-theme=dark] [data-idopcion] input.form-control:focus,
+[data-theme=dark] input[type="date"].form-control:focus,
+#reporte_integridad_ventas input[type="date"].form-control:focus {
+    border-color: #605DFF !important;
+}
+[data-theme=dark] input[type="date"].form-control::-webkit-calendar-picker-indicator {
+    filter: none !important;
+    opacity: 0.85;
+    cursor: pointer;
+}
+
+/* Filtro interactivo Con Asientos / Sin Asientos */
+.sic-asiento-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 999px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all .18s ease;
+}
+.sic-asiento-pill:hover {
+    border-color: #605DFF;
+    color: #1d3a6d;
+    background: #f8fafc;
+}
+.sic-asiento-pill.active {
+    background: #1d3a6d;
+    border-color: #1d3a6d;
+    color: #ffffff;
+    box-shadow: 0 4px 10px -2px rgba(29, 58, 109, .35);
+}
+.sic-asiento-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.sic-dot-todos {
+    background: #605DFF;
+}
+.sic-dot-con {
+    background: #e2e8f0;
+    border: 1px solid #94a3b8;
+}
+.sic-dot-sin {
+    background: #f87171;
+    border: 1px solid #ef4444;
+}
+.sic-asiento-count {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: #eef2f7;
+    color: #334155;
+}
+.sic-asiento-pill.active .sic-asiento-count {
+    background: rgba(255, 255, 255, .2);
+    color: #ffffff;
+}
+[data-theme=dark] .sic-asiento-pill {
+    background: #15203c;
+    border-color: #273554;
+    color: #e2e8f0;
+}
+[data-theme=dark] .sic-asiento-pill:hover {
+    border-color: #605DFF;
+    background: #1b2a4d;
+    color: #ffffff;
+}
+[data-theme=dark] .sic-asiento-pill.active {
+    background: #605DFF;
+    border-color: #605DFF;
+    color: #ffffff;
+}
+[data-theme=dark] .sic-asiento-count {
+    background: rgba(255, 255, 255, .12);
+    color: #e2e8f0;
+}
+
+/* Selector segmentado (Caja / Bancos) alineado con controles h-55 */
+.sic-segmented-group {
+    display: flex;
+    width: 100%;
+    height: 55px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+}
+.sic-segmented-btn {
+    flex: 1 1 0;
+    height: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 0 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #334155;
+    background: #ffffff;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color .15s ease, color .15s ease;
+    border-right: 1px solid #cbd5e1;
+}
+.sic-segmented-btn:last-of-type {
+    border-right: 0;
+}
+.sic-segmented-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+}
+.sic-segmented-group .btn-check:checked + .sic-segmented-btn {
+    background: #e2e8f0;
+    color: #0f172a;
+    box-shadow: inset 0 2px 4px rgba(15, 23, 42, .12);
+}
+
+/* Barra de exportación rápida de tabla (Copy / CSV / Excel / PDF / Print) */
+.sic-export-group {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #ffffff;
+}
+.sic-export-btn {
+    border: 0;
+    border-right: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color .15s ease, color .15s ease;
+}
+.sic-export-btn:last-child {
+    border-right: 0;
+}
+.sic-export-btn:hover {
+    background: #eef4ff;
+    color: #1d3a6d;
+}
+[data-theme=dark] .sic-export-group {
+    border-color: #273554;
+    background: #15203c;
+}
+[data-theme=dark] .sic-export-btn {
+    border-right-color: #273554;
+    background: #15203c;
+    color: #e2e8f0;
+}
+[data-theme=dark] .sic-export-btn:hover {
+    background: #1e2f56;
+    color: #ffffff;
+}
+
+/* ── Tarjetas KPI, Banner y Tabla de Compensaciones ──────────────────── */
+.sic-kpi-card {
+    border-radius: 10px;
+    padding: 16px 18px;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, .12);
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+}
+.sic-kpi-card p {
+    margin: 0 0 6px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-weight: 700;
+    color: rgba(255, 255, 255, .95) !important;
+}
+.sic-kpi-card h3 {
+    margin: 0;
+    font-size: 28px;
+    font-weight: 800;
+    line-height: 1.15;
+    color: #ffffff !important;
+}
+.sic-kpi-sub {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, .9) !important;
+    margin-top: 6px;
+}
+.sic-kpi-icon-bg {
+    position: absolute;
+    right: 12px;
+    bottom: -6px;
+    font-size: 52px;
+    opacity: .22;
+    pointer-events: none;
+    color: #ffffff;
+}
+.sic-kpi-total { background: linear-gradient(135deg, #2980b9 0%, #3498db 100%); }
+.sic-kpi-generados { background: linear-gradient(135deg, #27ae60 0%, #2ecc71 100%); }
+.sic-kpi-pendientes { background: linear-gradient(135deg, #c0392b 0%, #e74c3c 100%); }
+.sic-kpi-observados { background: linear-gradient(135deg, #d35400 0%, #e67e22 100%); }
+
+.sic-info-banner {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-left: 4px solid #1d3a6d;
+    border-radius: 10px;
+    padding: 14px 18px;
+    color: #334155;
+}
+.sic-info-banner-left {
+    border-right: 1px solid #e2e8f0;
+}
+[data-theme=dark] .sic-info-banner {
+    background: #111c36;
+    border-color: #1e2d4d;
+    border-left-color: #605DFF;
+    color: #cbd5e1;
+}
+[data-theme=dark] .sic-info-banner h6 {
+    color: #f8fafc;
+}
+[data-theme=dark] .sic-info-banner-left {
+    border-right-color: #1e2d4d;
+}
+
+.sic-batch-toolbar {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 16px;
+}
+[data-theme=dark] .sic-batch-toolbar {
+    background: #111c36;
+    border-color: #1e2d4d;
+    color: #e2e8f0;
+}
+
+.sic-btn-danger-solid {
+    background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px -2px rgba(220, 38, 38, .35);
+}
+.sic-btn-danger-solid:hover {
+    color: #ffffff;
+    box-shadow: 0 6px 16px -2px rgba(220, 38, 38, .45);
+}
+
+.sic-asiento-tag {
+    display: inline-block;
+    background: #eef2f7;
+    padding: 2px 8px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #1d3a6d;
+    border: 1px solid #cbd5e1;
+}
+.sic-comp-sub {
+    font-size: 10.5px;
+    color: #64748b;
+}
+.sic-comp-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+}
+.sic-comp-badge-primary { background: #3b82f6; }
+.sic-comp-badge-info { background: #0ea5e9; }
+.sic-comp-badge-success { background: #16a34a; }
+.sic-comp-badge-warning { background: #d97706; }
+.sic-comp-badge-default { background: #64748b; }
+
+.sic-doc-chip {
+    display: inline-block;
+    background: #f1f5f9;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 10.5px;
+    font-weight: 600;
+    color: #1e293b;
+}
+.sic-estado-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.sic-estado-ok { background: #dcfce7; color: #166534; border: 1px solid #bbf7d0; }
+.sic-estado-obs { background: #fef3c7; color: #92400e; border: 1px solid #fde68a; }
+.sic-estado-pend { background: #fee2e2; color: #991b1b; border: 1px solid #fecaca; }
+
+.sic-row-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px 9px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 600;
+    border: 1px solid #dbe2ea;
+    background: #ffffff !important;
+    color: #1e293b;
+    cursor: pointer;
+    box-shadow: none;
+    transition: all .15s ease;
+}
+.sic-row-btn-view {
+    color: #3b82f6 !important;
+    background: #ffffff !important;
+    border-color: #dbe2ea !important;
+}
+.sic-row-btn-view:hover {
+    background: #f0f6ff !important;
+    border-color: #93c5fd !important;
+    color: #2563eb !important;
+}
+.sic-row-btn-obs { background: #f59e0b !important; border-color: #d97706 !important; color: #ffffff !important; }
+.sic-row-btn-obs:hover { background: #d97706 !important; color: #ffffff !important; }
+.sic-row-btn-gen { background: #f59e0b !important; border-color: #d97706 !important; color: #ffffff !important; }
+.sic-row-btn-gen:hover { background: #d97706 !important; color: #ffffff !important; }
+.sic-row-btn-regen { background: #ffffff !important; border-color: #cbd5e1 !important; color: #334155 !important; }
+.sic-row-btn-regen:hover { background: #f1f5f9 !important; color: #0f172a !important; }
+
+.sic-tabulator .tabulator-row.sic-row-observada {
+    background-color: #fff5f5 !important;
+}
+.sic-tabulator .tabulator-row.sic-row-observada:hover {
+    background-color: #fee2e2 !important;
+}
+#tablaCompContable .tabulator-row {
+    border-bottom: 1px solid #cbd5e1 !important;
+}
+#tablaCompContable .tabulator-row .tabulator-cell {
+    border-right: 1px solid #e2e8f0 !important;
+}
+#tablaCompContable .tabulator-row .tabulator-cell:last-child {
+    border-right: 0 !important;
+}
+#tablaCompContable .check-compensacion-item,
+#checkTodosComp {
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid #64748b !important;
+    background-color: #ffffff !important;
+    cursor: pointer;
+}
+#tablaCompContable .check-compensacion-item {
+    margin: 0;
+}
+#tablaCompContable .check-compensacion-item:checked,
+#checkTodosComp:checked {
+    background-color: #1d3a6d !important;
+    border-color: #1d3a6d !important;
+}
+#compensacion_cuenta #tipo_compensacion + .select2-container .select2-selection--single,
+#compensacion_cuenta #estado_asiento + .select2-container .select2-selection--single {
+    padding-left: 14px !important;
+}
+
+/* Panel ASIENTO en Reporte Caja / Bancos */
+.sic-asiento-panel {
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #ffffff;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, .08);
+}
+.sic-asiento-header {
+    background: #1d3a6d;
+    color: #ffffff;
+    padding: 12px 18px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+.sic-asiento-panel input.sic-readonly,
+.sic-asiento-panel input:disabled,
+[data-theme=dark] .sic-asiento-panel input.sic-readonly,
+[data-theme=dark] .sic-asiento-panel input:disabled {
+    background-color: #e2e8f0 !important;
+    color: #475569 !important;
+    border-color: #cbd5e1 !important;
+    cursor: not-allowed;
+    opacity: 1 !important;
+}
+.sic-asiento-panel .select2-container .select2-selection--single {
+    padding-left: 14px !important;
+}
+.sic-asiento-panel .select2-container--disabled .select2-selection--single {
+    background-color: #e2e8f0 !important;
+    border-color: #cbd5e1 !important;
+    cursor: not-allowed !important;
+}
+[data-theme=dark] .sic-asiento-panel {
+    background: #111c36;
+    border-color: #1e2d4d;
+}
+[data-theme=dark] .sic-asiento-panel .nav-tabs {
+    border-bottom-color: #1e2d4d;
+}
+[data-theme=dark] .sic-asiento-panel .nav-tabs .nav-link {
+    color: #cbd5e1;
+}
+[data-theme=dark] .sic-asiento-panel .nav-tabs .nav-link.active {
+    background: #15203c;
+    color: #ffffff;
+    border-color: #1e2d4d #1e2d4d #15203c;
+}
+#tablaCajaBancos .tabulator-row {
+    cursor: pointer;
+}
+#tablaCajaBancos .tabulator-row.sic-row-selected {
+    background-color: #00ffff !important;
+    color: #000000 !important;
+}
+#tablaCajaBancos .tabulator-row.sic-row-selected .tabulator-cell {
+    color: #000000 !important;
+}
+
+/* Select2 múltiple Cuenta Refleja alineado en altura con el resto de controles */
+#analisis_cuenta #cuenta_id + .select2-container .select2-selection--multiple {
+    min-height: 55px !important;
+    padding: 8px 12px 8px 48px !important;
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    border-radius: 8px !important;
+    border: 1px solid #dcdfe6 !important;
+    background-color: #ffffff !important;
+}
+#analisis_cuenta #cuenta_id + .select2-container .select2-selection--multiple .select2-selection__rendered {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 4px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+#analisis_cuenta #cuenta_id + .select2-container .select2-selection--multiple .select2-selection__choice {
+    margin: 0 !important;
+}
+#analisis_cuenta #cuenta_id + .select2-container .select2-selection--multiple .select2-search--inline {
+    display: inline-flex !important;
+    align-items: center !important;
+}
+#analisis_cuenta #cuenta_id + .select2-container .select2-selection--multiple .select2-search--inline .select2-search__field {
+    margin: 0 !important;
+    height: 24px !important;
+    line-height: 24px !important;
+    color: #1e293b !important;
+}
+#plePageSize + .select2-container,
+.sic-page-size-select + .select2-container {
+    min-width: 82px !important;
+    width: auto !important;
+}
+#plePageSize + .select2-container .select2-selection--single,
+.sic-page-size-select + .select2-container .select2-selection--single {
+    height: 36px !important;
+    min-height: 36px !important;
+    padding-left: 10px !important;
+    padding-right: 24px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+#plePageSize + .select2-container .select2-selection__rendered,
+.sic-page-size-select + .select2-container .select2-selection__rendered {
+    width: 100% !important;
+    padding: 0 !important;
+    line-height: 34px !important;
+    text-align: center !important;
+}
+#plePageSize + .select2-container .select2-selection__arrow,
+.sic-page-size-select + .select2-container .select2-selection__arrow {
+    height: 34px !important;
+    top: 1px !important;
+    right: 6px !important;
+}
+.sic-tabulator .tabulator-placeholder {
+    position: sticky !important;
+    left: 0 !important;
+    justify-content: flex-start !important;
+    padding-left: 16px !important;
 }
 
 /* ── Modales de módulos ───────────────────────────────────────────────── */
@@ -501,6 +1039,16 @@
     box-shadow: 0 6px 16px -2px rgba(5, 150, 105, .45);
 }
 
+.sic-btn-warning {
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #ffffff;
+    box-shadow: 0 4px 12px -2px rgba(217, 119, 6, .35);
+}
+.sic-btn-warning:hover {
+    color: #ffffff;
+    box-shadow: 0 6px 16px -2px rgba(217, 119, 6, .45);
+}
+
 .sic-btn-danger {
     background: #fef2f2;
     color: #b91c1c;
@@ -682,7 +1230,12 @@
     border-color: #1d3a6d !important;
     box-shadow: 0 0 0 3px rgba(29, 58, 109, .12) !important;
 }
-
+.select2-results__options {
+    position: relative;
+}
+.select2-results__options.sic-s2-keyboard .select2-results__option {
+    pointer-events: none !important;
+}
 .select2-results__option {
     font-size: 13px !important;
     padding: 8px 12px !important;
@@ -871,6 +1424,21 @@
     align-items: center;
     justify-content: center;
     font-size: 15px;
+}
+[data-theme=dark] .sic-form-section {
+    background: #111c36;
+    border-color: #1e2d4d;
+    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, .25);
+}
+[data-theme=dark] .sic-form-section-head {
+    border-bottom-color: #1e2d4d;
+}
+[data-theme=dark] .sic-form-section-title {
+    color: #e2e8f0;
+}
+[data-theme=dark] .sic-section-icon {
+    background: rgba(96, 93, 255, .18);
+    color: #93c5fd;
 }
 
 /* Inputs y Select2 con foco elegante dentro de modales */
