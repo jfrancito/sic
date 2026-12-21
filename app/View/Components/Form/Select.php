@@ -16,6 +16,7 @@ class Select extends Component
     public $col;
     public $required;
     public $id;
+    public $multiple;
 
     public function __construct(
         $label, 
@@ -25,7 +26,8 @@ class Select extends Component
         $icon = null,
         $col = 6,
         $required='',
-        $id ='idselect'
+        $id ='idselect',
+        $multiple = ''
     ) {
         $this->label = $label;
         $this->name = $name;
@@ -35,6 +37,7 @@ class Select extends Component
         $this->col = $col;
         $this->required = $required;
         $this->id=$id;
+        $this->multiple = $multiple;
     }
 
     public function render(): View|Closure|string
