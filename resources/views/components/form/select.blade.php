@@ -16,6 +16,7 @@
 				{{ $esMultiple ? 'data-placeholder="Seleccione una o más opciones"' : '' }}
 				{{ $esMultiple ? 'multiple' : '' }}
 				{{ $required ?? '' }}
+				{{ !empty($disabled) ? 'disabled' : '' }}
 			>
 				@foreach($options as $key => $text)
 					<option 

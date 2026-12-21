@@ -119,6 +119,19 @@
 						</a>
 						<ul class="menu-sub">
 							@foreach($opcionesAutorizadas as $opcion)
+								@if($opcion->nombre == 'Entrega de Activos')
+									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
+										<span class="menu-title-text">ACTIVOS FIJOS</span>
+									</li>
+								@elseif($opcion->nombre == 'Reversiones del IGV')
+									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
+										<span class="menu-title-text">IGV</span>
+									</li>
+								@elseif(str_starts_with($opcion->nombre, 'Distribución de Costo'))
+									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
+										<span class="menu-title-text">LABORAL</span>
+									</li>
+								@endif
 								<li class="menu-item opcmenu">
 									<a href="{{ url('/' . $opcion->pagina . '/' . Hashids::encode(substr($opcion->id, -8))) }}"
 										class="menu-link">
