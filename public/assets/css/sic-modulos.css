@@ -1040,3 +1040,203 @@
     border-right: 1px solid #cbd5e1 !important;
     color: #0f254a;
 }
+
+/* Tarjetas Resumen Conciliación Caja Banco (estilo meta corporativo) */
+.sic-resumen-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.5rem;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    padding: 0.85rem 1rem;
+    height: 100%;
+}
+.sic-resumen-card-op { border-left: 4px solid #1f4e78; }
+.sic-resumen-card-ast { border-left: 4px solid #8e44ad; }
+.sic-resumen-card-dif { border-left: 4px solid #e67e22; }
+.sic-resumen-card-ok { border-left: 4px solid #27ae60; }
+.sic-resumen-title {
+    font-weight: 700;
+    font-size: 0.82rem;
+    letter-spacing: 0.02em;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.65rem;
+    border-bottom: 1px dashed #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+.sic-resumen-title-op { color: #1f4e78; }
+.sic-resumen-title-ast { color: #8e44ad; }
+.sic-resumen-lbl {
+    font-size: 0.68rem;
+    font-weight: 700;
+    color: #64748b;
+    text-transform: uppercase;
+}
+.sic-resumen-num {
+    font-size: 0.96rem;
+    font-weight: 700;
+    margin-top: 0.2rem;
+    font-variant-numeric: tabular-nums;
+}
+.sic-num-green { color: #27ae60; }
+.sic-num-teal { color: #16a085; }
+.sic-num-red { color: #c0392b; }
+.sic-num-orange { color: #d35400; }
+
+/* Pie de totales y restas/diferencia netos alineado por columnas */
+.sic-footer-totales {
+    border: 1px solid #cbd5e1;
+    border-top: none;
+    border-radius: 0 0 0.5rem 0.5rem;
+    overflow: hidden;
+    font-size: 0.82rem;
+    font-variant-numeric: tabular-nums;
+    background: #e8f1fb;
+}
+.sic-footer-scroll-track {
+    display: flex;
+    align-items: stretch;
+    will-change: transform;
+}
+.sic-footer-cell {
+    flex: 0 0 auto;
+    padding: 0.5rem 0.65rem;
+    font-weight: 700;
+    color: #1d3a6d;
+    white-space: nowrap;
+    box-sizing: border-box;
+    border-right: 1px solid #d4e3f5;
+}
+.sic-footer-cell-label {
+    text-align: right;
+    color: #334155;
+    text-transform: uppercase;
+}
+.sic-footer-cell-center {
+    text-align: center;
+}
+.sic-tabulator .tabulator-row.sic-fila-apertura,
+.sic-tabulator .tabulator-row.tabulator-row-even.sic-fila-apertura {
+    background-color: #fffbeb !important;
+}
+
+/* Tarjetas KPI con gradiente (Validación Liquidaciones) */
+.sic-kpi-grad {
+    position: relative;
+    overflow: hidden;
+    border-radius: 0.6rem;
+    padding: 0.9rem 1rem;
+    color: #ffffff;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.12);
+    height: 100%;
+}
+.sic-kpi-grad-blue   { background: linear-gradient(135deg, #2980b9, #3498db); }
+.sic-kpi-grad-green  { background: linear-gradient(135deg, #27ae60, #2ecc71); }
+.sic-kpi-grad-red    { background: linear-gradient(135deg, #c0392b, #e74c3c); }
+.sic-kpi-grad-purple { background: linear-gradient(135deg, #6a1b9a, #8e44ad); }
+.sic-kpi-grad-orange { background: linear-gradient(135deg, #d35400, #e67e22); }
+.sic-kpi-grad-teal   { background: linear-gradient(135deg, #0f766e, #14b8a6); }
+.sic-kpi-grad-sky    { background: linear-gradient(135deg, #0277bd, #0091ea); }
+.sic-tabulator .tabulator-row.sic-fila-scotiabank,
+.sic-tabulator .tabulator-row.tabulator-row-even.sic-fila-scotiabank {
+    background-color: #faf4fb !important;
+}
+
+/* Cabeceras agrupadas y badges de Reporte Pedidos - Ventas */
+.sic-tabulator .tabulator-header .tabulator-col.tabulator-col-group.sic-grp-pedido > .tabulator-col-content {
+    background: linear-gradient(135deg, #1e3a8a, #2563eb) !important;
+    color: #ffffff !important;
+}
+.sic-tabulator .tabulator-header .tabulator-col.tabulator-col-group.sic-grp-ov > .tabulator-col-content {
+    background: linear-gradient(135deg, #15803d, #16a34a) !important;
+    color: #ffffff !important;
+}
+.sic-tabulator .tabulator-header .tabulator-col.tabulator-col-group.sic-grp-os > .tabulator-col-content {
+    background: linear-gradient(135deg, #c2410c, #ea580c) !important;
+    color: #ffffff !important;
+}
+.sic-badge-pedido,
+.sic-badge-ov,
+.sic-badge-os,
+.sic-badge-doc {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sic-badge-pedido { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+.sic-badge-ov     { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.sic-badge-os     { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+.sic-badge-doc    { background: #faf5ff; color: #6b21a8; border: 1px solid #e9d5ff; font-family: inherit; }
+
+/* Caja Bancos sin Provisionar: badges, filas expandibles y tarjeta resumen */
+.sic-badge-banco,
+.sic-badge-contra,
+.sic-badge-egreso,
+.sic-badge-ingreso {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+}
+.sic-badge-banco   { background: #eff6ff; color: #1e40af; border: 1px solid #bfdbfe; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sic-badge-contra  { background: #f8fafc; color: #334155; border: 1px solid #cbd5e1; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.sic-badge-egreso  { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.sic-badge-ingreso { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.sic-child-row {
+    width: 100%;
+    padding: 12px 16px;
+    background: #f8fafc;
+    border-top: 1px solid #e2e8f0;
+    border-left: 5px solid #0284c7;
+    box-sizing: border-box;
+}
+.sic-resumen-totales-card {
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-left: 4px solid #1d3a6d;
+    border-radius: 0.5rem;
+    padding: 0.85rem 1.25rem;
+}
+.sic-vbe-kpi-pill {
+    display: inline-block;
+    margin-top: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.22);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+}
+.sic-kpi-lbl {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    opacity: 0.9;
+}
+.sic-kpi-val {
+    font-size: 1.5rem;
+    font-weight: 800;
+    line-height: 1.2;
+    margin: 0.2rem 0;
+}
+.sic-kpi-sub {
+    font-size: 0.74rem;
+    opacity: 0.92;
+}
+.sic-kpi-icon {
+    position: absolute;
+    right: 0.75rem;
+    top: 0.65rem;
+    font-size: 2.3rem;
+    opacity: 0.22;
+    pointer-events: none;
+}
+.sic-tabulator .tabulator-row.sic-fila-inconsistente,
+.sic-tabulator .tabulator-row.tabulator-row-even.sic-fila-inconsistente {
+    background-color: #fff8f8 !important;
+}
