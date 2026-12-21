@@ -78,11 +78,6 @@
 	</div>
 	@endif
 
-	@php
-		$currentIdOpcion = request()->route('idopcion') ?? ($idopcion ?? null);
-		$esInicio = request()->is('bienvenido') || request()->is('/');
-	@endphp
-
 	<aside id="layout-menu" class="layout-menu menu-vertical menu active" data-simplebar>
 		<ul class="menu-inner">
 			<li class="menu-title small text-uppercase">
@@ -90,8 +85,8 @@
 			</li>
 
 
-			<li class="menu-item {{ $esInicio ? 'active' : '' }}">
-				<a href="{{ route('login') }}" class="menu-link {{ $esInicio ? 'active' : '' }}">
+			<li class="menu-item">
+				<a href="{{ route('login') }}" class="menu-link active">
 					<span class="material-symbols-outlined menu-icon">home</span>
 					<span class="title">Inicio</span>
 				</a>
@@ -106,30 +101,19 @@
 				@foreach($menuSession as $grupo)
 					@php
 						$opcionesAutorizadas = [];
-						$grupoActivo = false;
 						if(isset($grupo->opcion) && (is_array($grupo->opcion) || is_object($grupo->opcion))) {
 							foreach($grupo->opcion as $opcion) {
 								if(in_array($opcion->id, Session::get('listaopciones') ?? [])) {
-									$encodedId = Hashids::encode(substr($opcion->id, -8));
-									$pagina = trim((string) $opcion->pagina, '/');
-									$opcionActiva = ($currentIdOpcion !== null && (string) $currentIdOpcion === (string) $encodedId)
-										|| ($pagina !== '' && (request()->is($pagina) || request()->is($pagina . '/*')));
-									if ($opcionActiva) {
-										$grupoActivo = true;
-									}
-									$opcionesAutorizadas[] = [
-										'opcion'    => $opcion,
-										'encodedId' => $encodedId,
-										'activa'    => $opcionActiva,
-									];
+									$opcionesAutorizadas[] = $opcion;
 								}
 							}
 						}
+						
 					@endphp
 					
 					@if(count($opcionesAutorizadas) > 0)
-					<li class="menu-item {{ $grupoActivo ? 'open active' : '' }}">
-						<a href="javascript:void(0);" class="menu-link menu-toggle {{ $grupoActivo ? 'active' : '' }}">
+					<li class="menu-item">
+						<a href="javascript:void(0);" class="menu-link menu-toggle">
 							<span class="material-symbols-outlined menu-icon">{{ $grupo->icono_va }}</span>
 							<span class="title">{{$grupo->nombre}}</span>
 						</a>

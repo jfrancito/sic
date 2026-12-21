@@ -21,11 +21,3 @@ yarn-error.log
 .DS_Store
 /config
 /proyecto
-/storage/compras/
-/storage/diario/
-/storage/mayor/
-/storage/reportescaja/
-/storage/reportescompensacion/
-/storage/reportesdiv/
-/storage/reportesintegridad/
-/storage/ventas/
