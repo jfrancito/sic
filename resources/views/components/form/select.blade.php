@@ -3,17 +3,24 @@
 		<label class="label text-secondary">{{ $label }}</label>
 		<div class="form-group position-relative">
 			
+			@php
+				$esMultiple = !empty($multiple);
+				$valoresSel = is_array($value)
+					? array_map(fn($v) => trim((string) $v), $value)
+					: [trim((string) ($value ?? ''))];
+			@endphp
 			<select 
 				name="{{ $name }}" 
 				id="{{ $id ?? 'selectcampo' }}"
-				class="form-select form-control ps-5 h-55 custom-select-{{ $name }}"
-				data-placeholder="Seleccione una opción"
+				class="form-select form-control ps-5 h-55 custom-select-{{ preg_replace('/[^a-zA-Z0-9_\-]/', '', $name) }}"
+				{{ $esMultiple ? 'data-placeholder="Seleccione una o más opciones"' : '' }}
+				{{ $esMultiple ? 'multiple' : '' }}
 				{{ $required ?? '' }}
 			>
 				@foreach($options as $key => $text)
 					<option 
 						value="{{ $key }}" 
-						{{ trim((string) ($value ?? '')) === trim((string) $key) ? 'selected' : '' }}
+						{{ in_array(trim((string) $key), $valoresSel, true) ? 'selected' : '' }}
 					>
 						{{ $text }}
 					</option>

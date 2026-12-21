@@ -164,18 +164,24 @@
 		var $parent = modalParent ? $(modalParent) : $(document.body);
 		$ctx.find('select.form-select').each(function () {
 			var $s = $(this);
+			var esMultiple = $s.prop('multiple');
 			if ($s.hasClass('select2-hidden-accessible')) {
 				$s.select2('destroy');
 			}
-			$s.select2({
+			var opts = {
 				width: '100%',
 				minimumResultsForSearch: 0,
 				dropdownParent: $parent,
+				closeOnSelect: !esMultiple,
 				language: {
 					noResults: function () { return 'No se encontraron resultados'; },
 					searching: function () { return 'Buscando…'; }
 				}
-			});
+			};
+			if (esMultiple) {
+				opts.placeholder = $s.attr('data-placeholder') || 'Seleccione una o más opciones';
+			}
+			$s.select2(opts);
 		});
 	};
 
@@ -502,7 +508,10 @@
 			// Ignorar campos dentro de contenedores ocultos (.ocultar o tab-pane inactivo)
 			if ($el.closest('.ocultar').length) { return; }
 
-			var val = ($el.val() === null || $el.val() === undefined) ? '' : String($el.val()).trim();
+			var rawVal = $el.val();
+			var val = Array.isArray(rawVal)
+				? rawVal.filter(function (v) { return String(v).trim() !== ''; }).join(',')
+				: ((rawVal === null || rawVal === undefined) ? '' : String(rawVal).trim());
 			var label = $el.closest('.form-group').closest('div[class*="col-"]').find('label.label, label.form-label').first().text()
 				|| $el.attr('name')
 				|| 'Campo';
@@ -543,7 +552,7 @@
 			if (invalido) {
 				$el.addClass('sic-is-invalid');
 				if ($el.hasClass('select2-hidden-accessible')) {
-					$el.next('.select2-container').find('.select2-selection--single').addClass('sic-is-invalid');
+					$el.next('.select2-container').find('.select2-selection--single, .select2-selection--multiple').addClass('sic-is-invalid');
 				}
 				if (!$primerInvalido) { $primerInvalido = $el; }
 				errores.push(msg);
@@ -581,7 +590,7 @@
 			var $el = $(this);
 			$el.removeClass('sic-is-invalid');
 			if ($el.hasClass('select2-hidden-accessible')) {
-				$el.next('.select2-container').find('.select2-selection--single').removeClass('sic-is-invalid');
+				$el.next('.select2-container').find('.select2-selection--single, .select2-selection--multiple').removeClass('sic-is-invalid');
 			}
 		});
 	}

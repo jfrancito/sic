@@ -661,9 +661,10 @@
 }
 
 
-/* ── Validación personalizada SIC (sin tooltips HTML nativos) ─────────── */
+/* Validación personalizada SIC (sin tooltips HTML nativos) */
 .form-control.sic-is-invalid,
-.select2-container .select2-selection--single.sic-is-invalid {
+.select2-container .select2-selection--single.sic-is-invalid,
+.select2-container .select2-selection--multiple.sic-is-invalid {
     border-color: #dc2626 !important;
     box-shadow: 0 0 0 3px rgba(220, 38, 38, .14) !important;
 }

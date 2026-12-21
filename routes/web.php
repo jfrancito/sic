@@ -4,6 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PlanContableController;
 use App\Http\Controllers\ServicioContabilidadController;
+use App\Http\Controllers\CategoriaServicioContabilidadController;
 use App\Http\Controllers\ReporteCuadrillaJaladaMotosController;
 use App\Http\Controllers\ReporteOrdenVentaController;
 use App\Http\Controllers\RegistroDiarioController;
