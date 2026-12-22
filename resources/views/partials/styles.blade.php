@@ -17,3 +17,4 @@
 <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
 <link rel="stylesheet" type="text/css" href="https://unpkg.com/tabulator-tables@6.3.1/dist/css/tabulator_bootstrap5.min.css" />
 <link rel="stylesheet" type="text/css" href="{{ asset('assets/css/sic-modulos.css?v=' . ($version ?? '1.0')) }}" />
+<link rel="stylesheet" type="text/css" href="{{ asset('assets/css/sic-ajustes-ui.css?v=' . ($version ?? '1.0')) }}" />
