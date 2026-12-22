@@ -86,7 +86,43 @@ $(function () {
         });
     });
 
+    $('a[href*="descargar-formato-compras-migracion"]').on('click', function (e) {
+        e.preventDefault();
+        var url = $(this).attr('href');
+        abrircargando('Descargando formato…');
+        fetch(url)
+            .then(function (resp) {
+                if (!resp.ok) throw new Error('Error al descargar');
+                var disp = resp.headers.get('Content-Disposition') || '';
+                var match = disp.match(/filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/);
+                var filename = match ? match[1].replace(/['"]/g, '') : 'formato.xlsx';
+                return resp.blob().then(function (blob) { return { blob: blob, filename: filename }; });
+            })
+            .then(function (data) {
+                var a = document.createElement('a');
+                a.href = URL.createObjectURL(data.blob);
+                a.download = data.filename;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                URL.revokeObjectURL(a.href);
+            })
+            .catch(function () {
+                window.location.href = url;
+            })
+            .finally(function () {
+                setTimeout(cerrarcargando, 400);
+            });
+    });
+
     $('#btnExcelMigracionCompras').on('click', function () {
-        sicDescargarExcel(tabla, 'Migracion_Compras', 'Migracion Compras');
+        abrircargando('Exportando Excel…');
+        setTimeout(function () {
+            try {
+                sicDescargarExcel(tabla, 'Migracion_Compras', 'Migracion Compras');
+            } finally {
+                setTimeout(cerrarcargando, 400);
+            }
+        }, 100);
     });
 });

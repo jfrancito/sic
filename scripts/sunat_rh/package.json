@@ -1,0 +1,14 @@
+{
+  "name": "sunat-rh-scraper",
+  "version": "1.0.0",
+  "description": "Extractor automatico de Recibos por Honorarios desde SUNAT Clave SOL",
+  "main": "extraer_rh.js",
+  "scripts": {
+    "start": "node extraer_rh.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "puppeteer-core": "^19.11.1",
+    "sunat-rh-scraper": "file:"
+  }
+}

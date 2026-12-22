@@ -24,7 +24,7 @@ $(function () {
 
     function fmtCosto(cell) {
         var v = parseFloat(cell.getValue() || 0);
-        return '<span class="fw-bold text-success">S/ ' + v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>';
+        return '<span class="fw-semibold">S/ ' + v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</span>';
     }
 
     function fmtUit(cell, fieldFlag) {

@@ -49,6 +49,11 @@ class ExportarFormatoIatrController extends Controller
         ]);
     }
 
+    private function diasMes(int $mes, int $anio): int
+    {
+        return (int) cal_days_in_month(CAL_GREGORIAN, max(1, min(12, $mes)), $anio);
+    }
+
     private function construirCatalogoReporte(string $empresaId, int $anio, string $formato): array
     {
         $mesesEsp = [
@@ -102,8 +107,8 @@ class ExportarFormatoIatrController extends Controller
                 ->join('WEB.categoriaactivofijo as cat', 'af.categoria_activo_fijo_id', '=', 'cat.id')
                 ->leftJoin('WEB.asientoscompraactivosfijos as asientos', function ($join) use ($anio) {
                     $join->on('af.id', '=', 'asientos.COD_ACTIVO_FIJO')
-                        ->where('asientos.FEC_ASIENTO', '>=', $anio . '0101')
-                        ->where('asientos.FEC_ASIENTO', '<=', $anio . '1231');
+                        ->where('asientos.FEC_ASIENTO', '>=', $anio . '-01-01')
+                        ->where('asientos.FEC_ASIENTO', '<=', $anio . '-12-31');
                 })
                 ->leftJoin('CMP.DOCUMENTO_CTBLE as doc', 'af.cod_documento_ctble', '=', 'doc.COD_DOCUMENTO_CTBLE')
                 ->leftJoin('STD.EMPRESA as emp', 'doc.COD_EMPR_EMISOR', '=', 'emp.COD_EMPR')
@@ -132,60 +137,170 @@ class ExportarFormatoIatrController extends Controller
 
         $catalogo = [];
         foreach ($rows as $idx => $item) {
-            $key = in_array($formato, ['iatr', 'iach', 'control_depreciacion'], true) ? trim((string) $item->id) : $idx;
-            $fecIni = (string) ($item->fecha_inicio_depreciacion ?? '');
+            $esControl = in_array($formato, ['iatr', 'iach', 'control_depreciacion'], true);
+            $key = $esControl ? trim((string) $item->id) : $idx;
+
+            $depAcumAnt   = (float) ($item->depreciacion_acumulada_anio_anterior ?? 0);
+            $depAcumTotal = (float) ($item->depreciacion_acumulada_total ?? 0);
+            $depAnio      = (float) ($item->depreciacion_anio ?? 0);
+
             $saldoIni = ((float) ($item->saldo_inicio_depreciacion_acumulada ?? 0) > 0)
                 ? (float) $item->saldo_inicio_depreciacion_acumulada
                 : (float) ($item->base_de_calculo ?? 0);
 
-            if (!isset($catalogo[$key])) {
+            $fecAdqRaw = !empty($item->fecha_adquision) ? (string) $item->fecha_adquision : (string) ($item->fecha_emision ?? '');
+            $fecAdqTs  = $fecAdqRaw !== '' ? strtotime($fecAdqRaw) : false;
+            $mesAdq    = $fecAdqTs ? date('m', $fecAdqTs) : '';
+            $fecAdqFmt = $fecAdqTs ? date('d/m/Y', $fecAdqTs) : '';
+            $anioAdq   = $fecAdqTs ? (int) date('Y', $fecAdqTs) : 0;
+
+            $fecIniRaw = (string) ($item->fecha_inicio_depreciacion ?? '');
+            $fecIniTs  = $fecIniRaw !== '' ? strtotime($fecIniRaw) : false;
+            $fecIniFmt = $fecIniTs ? date('d/m/Y', $fecIniTs) : '';
+            $dias      = $fecIniTs ? ($this->diasMes((int) date('m', $fecIniTs), (int) date('Y', $fecIniTs)) - (int) date('d', $fecIniTs) + 1) : 0;
+
+            if ($esControl) {
+                if (!isset($catalogo[$key])) {
+                    $depAcumData = isset($item->depreciacion_acumulada_data) ? (float) $item->depreciacion_acumulada_data : $depAcumTotal;
+                    $saldoDep    = isset($item->saldo_depreciar)
+                        ? (float) $item->saldo_depreciar
+                        : ((float) ($item->base_de_calculo ?? 0) - $depAcumData);
+
+                    $catalogo[$key] = [
+                        'cuenta_activo'                        => !empty($item->cuenta) ? trim((string) $item->cuenta) : trim((string) ($item->cuenta_activo ?? '')),
+                        'periodo'                              => $anio . '0000',
+                        'item_ple'                             => trim((string) ($item->item_ple ?? '')),
+                        'tipo_activo'                          => trim((string) ($item->tipo_activo ?? '')),
+                        'placa'                                => trim((string) ($item->placa ?? '')),
+                        'saldo_inicial'                        => round(!empty($item->saldo_inicial) ? (float) $item->saldo_inicial : $saldoIni, 2),
+                        'adquisicion'                          => round(!empty($item->adiciones) ? (float) $item->adiciones : (float) ($item->CAN_TOTAL ?? 0), 2),
+                        'baja_ejercicios_anteriores'           => round((float) ($item->baja_ejercicios_anteriores ?? 0), 2),
+                        'bajas'                                => round((float) ($item->bajas ?? 0), 2),
+                        'valor_residual'                       => round((float) ($item->valor_residual ?? 0), 2),
+                        'nombre'                               => trim((string) ($item->nombre ?? '')),
+                        'factura'                              => !empty($item->factura) ? trim((string) $item->factura) : trim((string) ($item->NRO_SERIE ?? '')) . '-' . trim((string) ($item->NRO_DOC ?? '')),
+                        'empresa'                              => trim((string) ($item->NOM_EMPR ?? '')),
+                        'ruc'                                  => !empty($item->ruc) ? trim((string) $item->ruc) : trim((string) ($item->NRO_DOCUMENTO ?? '')),
+                        'modelo'                               => trim((string) ($item->modelo ?? '')),
+                        'marca'                                => trim((string) ($item->marca ?? '')),
+                        'numero_serie'                         => trim((string) ($item->numero_serie ?? '')),
+                        'centro_costo'                         => trim((string) ($item->centro_costo ?? '')),
+                        'proceso'                              => trim((string) ($item->proceso ?? '')),
+                        'categoria'                            => trim((string) ($item->categoria ?? '')),
+                        'fecha_adquisicion'                    => $fecAdqFmt,
+                        'anio_adquisicion'                     => $anioAdq,
+                        'mes_adquisicion'                      => $mesAdq,
+                        'base_de_calculo'                      => round((float) ($item->base_de_calculo ?? 0), 2),
+                        'fecha_inicio_depreciacion'            => $fecIniFmt,
+                        'tasa_depreciacion'                    => round((float) ($item->tasa_depreciacion ?? 0), 2),
+                        'depreciacion_acumulada_anio_anterior' => round((float) ($item->saldo_inicio_depreciacion_acumulada_data ?? $depAcumAnt), 2),
+                        'dias'                                 => $dias,
+                        'Dias_depreciar_nuevo_mes'             => (float) ($item->Dias_depreciar_nuevo_mes ?? $dias),
+                        'condicion'                            => trim((string) ($item->estado_depreciacion ?? '')),
+                        'depreciacion_acumulada_total'         => round($depAcumData, 2),
+                        'depreciacion_anio'                    => round($depAnio, 2),
+                        'saldo_a_depreciar'                    => round($saldoDep, 2),
+                        'meses'                                => [],
+                    ];
+                }
+
+                if (isset($item->mes)) {
+                    $catalogo[$key]['meses'][(int) $item->mes] = round((float) ($item->monto ?? 0), 2);
+                }
+            } else {
                 $catalogo[$key] = [
-                    'cuenta_activo'                        => !empty($item->cuenta) ? trim((string) $item->cuenta) : trim((string) ($item->cuenta_activo ?? '')),
+                    'cuenta_activo'                        => trim((string) ($item->cuenta_activo ?? '')),
                     'periodo'                              => $anio . '0000',
                     'item_ple'                             => trim((string) ($item->item_ple ?? '')),
+                    'tipo_activo'                          => '',
+                    'placa'                                => trim((string) ($item->placa ?? '')),
+                    'saldo_inicial'                        => round($saldoIni, 2),
+                    'adquisicion'                          => round((float) ($item->CAN_TOTAL ?? 0), 2),
                     'nombre'                               => trim((string) ($item->nombre ?? '')),
-                    'categoria'                            => trim((string) ($item->categoria ?? '')),
-                    'factura'                              => !empty($item->factura) ? trim((string) $item->factura) : (trim((string) ($item->NRO_SERIE ?? '')) . '-' . trim((string) ($item->NRO_DOC ?? ''))),
+                    'factura'                              => trim((string) ($item->NRO_SERIE ?? '')) . '-' . trim((string) ($item->NRO_DOC ?? '')),
                     'empresa'                              => trim((string) ($item->NOM_EMPR ?? '')),
-                    'ruc'                                  => !empty($item->ruc) ? trim((string) $item->ruc) : trim((string) ($item->NRO_DOCUMENTO ?? '')),
-                    'marca'                                => trim((string) ($item->marca ?? '')),
+                    'ruc'                                  => trim((string) ($item->NRO_DOCUMENTO ?? '')),
                     'modelo'                               => trim((string) ($item->modelo ?? '')),
+                    'marca'                                => trim((string) ($item->marca ?? '')),
                     'numero_serie'                         => trim((string) ($item->numero_serie ?? '')),
-                    'fecha_inicio_depreciacion'            => $fecIni !== '' ? date('d/m/Y', strtotime($fecIni)) : '',
+                    'categoria'                            => trim((string) ($item->categoria ?? '')),
+                    'fecha_adquisicion'                    => $fecAdqFmt,
+                    'anio_adquisicion'                     => $anioAdq,
+                    'mes_adquisicion'                      => $mesAdq,
                     'base_de_calculo'                      => round((float) ($item->base_de_calculo ?? 0), 2),
-                    'saldo_inicial'                        => round(!empty($item->saldo_inicial) ? (float) $item->saldo_inicial : $saldoIni, 2),
+                    'fecha_inicio_depreciacion'            => $fecIniFmt,
                     'tasa_depreciacion'                    => round((float) ($item->tasa_depreciacion ?? 0), 2),
-                    'depreciacion_acumulada_anio_anterior' => round((float) ($item->depreciacion_acumulada_anio_anterior ?? 0), 2),
-                    'depreciacion_anio'                    => round((float) ($item->depreciacion_anio ?? 0), 2),
-                    'depreciacion_acumulada_total'         => round((float) ($item->depreciacion_acumulada_total ?? 0), 2),
-                    'saldo_a_depreciar'                    => round((float) ($item->base_de_calculo ?? 0) - (float) ($item->depreciacion_acumulada_total ?? 0), 2),
+                    'depreciacion_acumulada_anio_anterior' => round($depAcumAnt, 2),
+                    'depreciacion_anio'                    => round($depAnio, 2),
+                    'depreciacion_acumulada_total'         => round($depAcumTotal, 2),
+                    'saldo_a_depreciar'                    => round((float) ($item->base_de_calculo ?? 0) - $depAcumTotal, 2),
                     'condicion'                            => trim((string) ($item->estado_depreciacion ?? '')),
+                    'cod_periodo'                          => trim((string) ($item->COD_PERIODO ?? '')),
+                    'nro_asiento'                          => trim((string) ($item->NRO_ASIENTO ?? '')),
+                    'cond_asiento'                         => trim((string) ($item->COND_ASIENTO ?? '')),
                     'meses'                                => [],
-                    'meses_esp'                            => $mesesEsp,
                 ];
-            }
-
-            if (isset($item->mes)) {
-                $catalogo[$key]['meses'][(int) $item->mes] = round((float) ($item->monto ?? 0), 2);
             }
         }
 
-        return array_values($catalogo);
+        $lista = array_values($catalogo);
+
+        $resumenCuentas = [];
+        if ($formato === 'control_depreciacion') {
+            $glosasCuentas = DB::table('WEB.cuentacontables')
+                ->where('empresa_id', $empresaId)
+                ->where('anio', $anio)
+                ->pluck('nombre', 'nro_cuenta')
+                ->toArray();
+
+            foreach ($lista as $itemCat) {
+                $cuenta = !empty($itemCat['cuenta_activo']) ? trim($itemCat['cuenta_activo']) : 'SIN_CUENTA';
+                if (!isset($resumenCuentas[$cuenta])) {
+                    $resumenCuentas[$cuenta] = [
+                        'cuenta'        => $cuenta,
+                        'glosa'         => $glosasCuentas[$cuenta] ?? $itemCat['categoria'],
+                        'saldo_inicial' => 0.0,
+                        'meses'         => array_fill(1, 12, 0.0),
+                    ];
+                }
+                $resumenCuentas[$cuenta]['saldo_inicial'] += (float) $itemCat['saldo_inicial'];
+                for ($m = 1; $m <= 12; $m++) {
+                    if (isset($itemCat['meses'][$m])) {
+                        $resumenCuentas[$cuenta]['meses'][$m] += (float) $itemCat['meses'][$m];
+                    }
+                }
+            }
+            ksort($resumenCuentas);
+        }
+
+        return [
+            'catalogo'        => $lista,
+            'resumen_cuentas' => array_values($resumenCuentas),
+            'meses_esp'       => $mesesEsp,
+        ];
     }
 
-    /** Vista previa JSON en Tabulator del reporte seleccionado. */
+    /** Vista previa JSON en Tabulator y fuente de datos para ExcelJS (.xlsx real). */
     public function actionAjaxPreviewReporte(Request $request)
     {
         @set_time_limit(0);
-        $empresaId = trim((string) (Session::get('empresa')->COD_EMPR ?? ''));
-        $anio      = (int) ($request->input('anio') ?: Carbon::now()->year);
-        $formato   = trim((string) $request->input('formato', 'control_depreciacion'));
+        $empresaId  = trim((string) (Session::get('empresa')->COD_EMPR ?? ''));
+        $empresaNom = trim((string) (Session::get('empresa')->NOM_EMPR ?? 'EMPRESA'));
+        $rucEmpresa = trim((string) (Session::get('empresa')->NRO_DOCUMENTO ?? ''));
+        $anio       = (int) ($request->input('anio') ?: Carbon::now()->year);
+        $formato    = trim((string) $request->input('formato', 'control_depreciacion'));
 
-        $catalogo = $this->construirCatalogoReporte($empresaId, $anio, $formato);
+        $resultado = $this->construirCatalogoReporte($empresaId, $anio, $formato);
 
         return response()->json([
-            'success' => true,
-            'data'    => $catalogo,
+            'success'         => true,
+            'data'            => $resultado['catalogo'],
+            'resumen_cuentas' => $resultado['resumen_cuentas'],
+            'meses_esp'       => $resultado['meses_esp'],
+            'empresa'         => $empresaNom,
+            'ruc_empresa'     => $rucEmpresa,
+            'anio'            => $anio,
+            'formato'         => $formato,
         ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     }
 
@@ -201,7 +316,8 @@ class ExportarFormatoIatrController extends Controller
         $formato    = trim((string) $request->input('formato', 'control_depreciacion'));
         $extension  = trim((string) $request->input('extension', 'excel'));
 
-        $catalogo = $this->construirCatalogoReporte($empresaId, $anio, $formato);
+        $resultado = $this->construirCatalogoReporte($empresaId, $anio, $formato);
+        $catalogo  = $resultado['catalogo'];
 
         if ($extension === 'txt') {
             $lineas = [];
