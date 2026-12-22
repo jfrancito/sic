@@ -96,6 +96,7 @@ trait FlujoCajaItemTraits
                 'COD_USUARIO_CREA_AUD' => trim((string) ($row->COD_USUARIO_CREA_AUD ?? '')),
                 'FEC_USUARIO_CREA_AUD' => trim((string) ($row->FEC_USUARIO_CREA_AUD ?? '')),
                 'IND_ACTIVO'           => $activo,
+                'COD_ESTADO'           => (int) ($row->COD_ESTADO ?? 1),
                 'estado_texto'         => $activo === 1 ? 'Activo' : 'Inactivo',
             ];
         }
@@ -129,6 +130,7 @@ trait FlujoCajaItemTraits
                 'COD_USUARIO_CREA_AUD' => trim((string) ($row->COD_USUARIO_CREA_AUD ?? '')),
                 'FEC_USUARIO_CREA_AUD' => trim((string) ($row->FEC_USUARIO_CREA_AUD ?? '')),
                 'IND_ACTIVO'           => $activo,
+                'COD_ESTADO'           => (int) ($row->COD_ESTADO ?? 1),
                 'estado_texto'         => $activo === 1 ? 'Activo' : 'Inactivo',
             ];
         }

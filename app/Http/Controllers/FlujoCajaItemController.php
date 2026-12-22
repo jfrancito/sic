@@ -126,6 +126,7 @@ class FlujoCajaItemController extends Controller
             'ind_ingreso_egreso' => 'required|in:1,-1',
             'codigo'             => 'nullable|string|max:20',
             'ind_activo'         => 'required|in:0,1',
+            'cod_estado'         => 'nullable|in:0,1',
         ], [
             'nombre.required'         => 'Por favor, ingrese un nombre válido.',
             'cod_tipo_flujo.required' => 'Por favor, seleccione tipo de flujo.',
@@ -140,6 +141,7 @@ class FlujoCajaItemController extends Controller
         $glosa        = trim((string) ($request->input('glosa', '') ?? ''));
         $codTipoFlujo = trim((string) $request->input('cod_tipo_flujo', ''));
         $indActivo    = (int) $request->input('ind_activo', 1);
+        $codEstado    = (int) $request->input('cod_estado', 1);
         $items        = $request->input('items', []);
 
         if ($codFlujoCaja === '') {
@@ -174,7 +176,6 @@ class FlujoCajaItemController extends Controller
                         ->where('COD_EMPR', '=', $emp)
                         ->where('TXT_NOMBRE', '=', $nombre)
                         ->where('IND_INGRESO_EGRESO', '=', $indIngEgr)
-                        ->where('COD_ESTADO', '=', 1)
                         ->value('COD_FLUJO_CAJA');
                     if ($existente) {
                         $idFlujoEmp = trim((string) $existente);
@@ -194,7 +195,7 @@ class FlujoCajaItemController extends Controller
                         $glosa,
                         '',
                         '',
-                        1,
+                        $codEstado,
                         $codUsuario,
                         $codTipoFlujo,
                         $indActivo,
@@ -422,6 +423,7 @@ class FlujoCajaItemController extends Controller
             'ingreso_egreso'    => 'required|in:1,-1',
             'codigo'            => 'nullable|string|max:20',
             'ind_activo'        => 'required|in:0,1',
+            'cod_estado'        => 'nullable|in:0,1',
         ], [
             'nombre.required'            => 'Ingrese un nombre para el ítem movimiento.',
             'cod_tipo_item_mov.required' => 'Seleccione el tipo de Ítem Movimiento.',
@@ -437,6 +439,7 @@ class FlujoCajaItemController extends Controller
         $txtTipoItemMov = trim((string) $request->input('txt_tipo_item_mov', ''));
         $glosa          = trim((string) ($request->input('glosa', '') ?? ''));
         $indActivo      = (int) $request->input('ind_activo', 1);
+        $codEstado      = (int) $request->input('cod_estado', 1);
         $cuentas        = $request->input('cuentas', []);
 
         if ($codItemMov === '') {
@@ -471,7 +474,6 @@ class FlujoCajaItemController extends Controller
                         ->where('COD_EMPR', '=', $emp)
                         ->where('TXT_NOMBRE', '=', $nombre)
                         ->where('IND_INGRESO_EGRESO', '=', $ingresoEgreso)
-                        ->where('COD_ESTADO', '=', 1)
                         ->value('COD_ITEM_MOVIMIENTO');
                     if ($existente) {
                         $idItemEmp = trim((string) $existente);
@@ -493,7 +495,7 @@ class FlujoCajaItemController extends Controller
                         $txtTipoItemMov,
                         '',
                         '',
-                        1,
+                        $codEstado,
                         $codUsuario,
                         $indActivo,
                     ]
