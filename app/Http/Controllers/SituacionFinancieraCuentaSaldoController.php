@@ -104,20 +104,15 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             $periodosQuoted = "'" . implode("','", $listaPeriodos) . "'";
             $rowsSf         = $this->sfcs_generar_estado_situacion_financiera($codEmpr, $periodosQuoted, 'D');
 
-            $cacheKeyFilters = 'sf_cuenta_saldo_filtros_' . $codEmpr . '_' . Session::getId();
-            $cachedFilters   = Cache::get($cacheKeyFilters);
-            $force           = !$cachedFilters
-                || ($cachedFilters['periodo_inicio_id'] ?? '') !== $periodoInicioId
-                || ($cachedFilters['periodo_fin_id'] ?? '') !== $periodoFinId;
-
             $fIniYmd = date('Y-m-d', strtotime($pIni->FEC_INICIO));
             $fFinYmd = date('Y-m-d', strtotime($pFin->FEC_FIN));
 
-            $divData  = $this->sfcs_get_div_saldos_data($codEmpr, $fIniYmd, $fFinYmd, $force);
-            $data485  = $this->sfcs_get_pagar_saldo_485_data($codEmpr, $fFinYmd, $force);
+            $divData  = $this->sfcs_get_div_saldos_data($codEmpr, $fIniYmd, $fFinYmd, false);
+            $data485  = $this->sfcs_get_pagar_saldo_485_data($codEmpr, $fFinYmd, false);
             $agrupado = $this->sfcs_build_agrupado($rowsSf, $periodoFinId, $divData['totales'] ?? [], $data485['totales'] ?? []);
             $built    = $this->sfcs_build_tree_and_flat($agrupado);
 
+            $cacheKeyFilters = 'sf_cuenta_saldo_filtros_' . $codEmpr . '_' . Session::getId();
             $cacheKey = 'sf_cuenta_saldo_agrupado_' . $codEmpr . '_' . $periodoInicioId . '_' . $periodoFinId;
             Cache::put($cacheKey, $built['flat'], now()->addMinutes(120));
             Cache::put('sf_cuenta_saldo_agrupado_' . $codEmpr . '_' . Session::getId(), $built['flat'], now()->addMinutes(120));
@@ -146,6 +141,9 @@ class SituacionFinancieraCuentaSaldoController extends Controller
      */
     public function actionAjaxPreloadReporteAdmin(Request $request)
     {
+        set_time_limit(0);
+        ini_set('memory_limit', '2048M');
+
         $codEmpr         = Session::get('empresa')->COD_EMPR;
         $periodoInicioId = (string) $request->input('periodo_inicio_id', '');
         $periodoFinId    = (string) $request->input('periodo_fin_id', '');
@@ -180,8 +178,12 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                 || ($cachedFilters['periodo_fin_id'] ?? '') !== $periodoFinId;
 
             if ($force) {
-                $this->sfcs_get_div_saldos_data($codEmpr, $fIniYmd, $fFinYmd, true);
-                $this->sfcs_get_pagar_saldo_485_data($codEmpr, $fFinYmd, true);
+                $this->sfcs_get_div_saldos_data($codEmpr, $fIniYmd, $fFinYmd, false);
+                $this->sfcs_get_pagar_saldo_485_data($codEmpr, $fFinYmd, false);
+                Cache::put($cacheKeyFilters, [
+                    'periodo_inicio_id' => $periodoInicioId,
+                    'periodo_fin_id'    => $periodoFinId,
+                ], now()->addMinutes(120));
             }
 
             return response()->json(['success' => true, 'status' => 'success']);

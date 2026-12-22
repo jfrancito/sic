@@ -79,6 +79,7 @@ class ReporteCuentaSaldoController extends Controller
     public function actionAjaxListarReporteCuentasSaldo(Request $request)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '2048M');
 
         $idopcion = (string) $request->input('idopcion', '');
         if ($this->user_url($idopcion, 'ver') !== 'true') {
@@ -100,6 +101,7 @@ class ReporteCuentaSaldoController extends Controller
         $tcCompra          = (string) ($request->input('tc_compra') ?? '0');
         $codCentro         = (string) ($request->input('cod_centro') ?? '');
         $tipoCuenta        = (string) ($request->input('tipo_cuenta') ?? '');
+        $forzar            = (bool) $request->input('forzar', false);
 
         try {
             $res = $this->rcs_generar_reporte(
@@ -108,7 +110,8 @@ class ReporteCuentaSaldoController extends Controller
                 $tcVenta,
                 $tcCompra,
                 $codCentro,
-                $tipoCuenta
+                $tipoCuenta,
+                $forzar
             );
 
             return response()->json([

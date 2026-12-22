@@ -43,6 +43,7 @@ class ReporteContratoEstibaCanjeController extends Controller
     public function actionAjaxListarReporte(Request $request)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '-1');
 
         $idopcion = (string) $request->input('idopcion', '');
         if ($this->user_url($idopcion, 'ver') !== 'true') {

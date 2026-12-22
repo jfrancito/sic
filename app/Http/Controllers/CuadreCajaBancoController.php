@@ -78,15 +78,14 @@ class CuadreCajaBancoController extends Controller
     {
         $request->validate([
             'periodo_id'    => 'required|string',
-            'caja_banco_id' => 'required|string',
+            'caja_banco_id' => 'nullable|string',
         ], [
-            'periodo_id.required'    => 'Seleccione un periodo.',
-            'caja_banco_id.required' => 'Seleccione una caja o banco.',
+            'periodo_id.required' => 'Seleccione un periodo.',
         ]);
 
         $empresaId   = Session::get('empresa')->COD_EMPR;
         $periodoId   = (string) $request->input('periodo_id');
-        $cajaBancoId = (string) $request->input('caja_banco_id');
+        $cajaBancoId = trim((string) $request->input('caja_banco_id', ''));
 
         try {
             $resultado = $this->ccb_obtener_cuadre($empresaId, $periodoId, $cajaBancoId);

@@ -91,13 +91,33 @@ $(function () {
         columns: obtenerColumnas()
     });
 
-    // Redibujar Tabulator al cambiar de pestaña
+    // Carga diferida (lazy) por pestaña para evitar renderizar las 4 tablas simultáneamente
+    var tabPendiente = {
+        '#tabCxcTerceros': false,
+        '#tabCxcRelacionadas': false,
+        '#tabCxpTerceros': false,
+        '#tabCxpRelacionadas': false
+    };
+
+    function cargarTablaSiPendiente(target) {
+        if (target === '#tabCxcTerceros' && tablaCxcT) {
+            if (tabPendiente[target]) { tablaCxcT.setData(datosUltimoReporte.cxc_terceros); tabPendiente[target] = false; }
+            tablaCxcT.redraw(true);
+        } else if (target === '#tabCxcRelacionadas' && tablaCxcR) {
+            if (tabPendiente[target]) { tablaCxcR.setData(datosUltimoReporte.cxc_relacionadas); tabPendiente[target] = false; }
+            tablaCxcR.redraw(true);
+        } else if (target === '#tabCxpTerceros' && tablaCxpT) {
+            if (tabPendiente[target]) { tablaCxpT.setData(datosUltimoReporte.cxp_terceros); tabPendiente[target] = false; }
+            tablaCxpT.redraw(true);
+        } else if (target === '#tabCxpRelacionadas' && tablaCxpR) {
+            if (tabPendiente[target]) { tablaCxpR.setData(datosUltimoReporte.cxp_relacionadas); tabPendiente[target] = false; }
+            tablaCxpR.redraw(true);
+        }
+    }
+
+    // Cargar/redibujar Tabulator al cambiar de pestaña
     $(document).on('shown.bs.tab', '#tabsSaldosCP [data-bs-toggle="tab"]', function (e) {
-        var target = $(e.target).attr('data-bs-target');
-        if (target === '#tabCxcTerceros' && tablaCxcT)           { tablaCxcT.redraw(true); }
-        else if (target === '#tabCxcRelacionadas' && tablaCxcR)  { tablaCxcR.redraw(true); }
-        else if (target === '#tabCxpTerceros' && tablaCxpT)      { tablaCxpT.redraw(true); }
-        else if (target === '#tabCxpRelacionadas' && tablaCxpR)  { tablaCxpR.redraw(true); }
+        cargarTablaSiPendiente($(e.target).attr('data-bs-target'));
     });
 
     // Visibilidad de pestañas según el filtro Cobrar/Pagar (igual que en proyecto/meta)
@@ -116,6 +136,10 @@ $(function () {
             }
         }
     }
+
+    $('#centro, #tipocontrato, #endDate, #tc_venta, #tc_compra').on('change', function () {
+        yaConsultado = false;
+    });
 
     $('#tipocontrato').on('change', function () {
         actualizarVisibilidadTabs($(this).val() || '');
@@ -180,10 +204,10 @@ $(function () {
                     };
                     yaConsultado = true;
 
-                    if (tablaCxcT) { tablaCxcT.setData(cxcT); }
-                    if (tablaCxcR) { tablaCxcR.setData(cxcR); }
-                    if (tablaCxpT) { tablaCxpT.setData(cxpT); }
-                    if (tablaCxpR) { tablaCxpR.setData(cxpR); }
+                    tabPendiente['#tabCxcTerceros'] = true;
+                    tabPendiente['#tabCxcRelacionadas'] = true;
+                    tabPendiente['#tabCxpTerceros'] = true;
+                    tabPendiente['#tabCxpRelacionadas'] = true;
 
                     $('#cntCxcT').text(cxcT.length);
                     $('#cntCxcR').text(cxcR.length);
@@ -191,6 +215,10 @@ $(function () {
                     $('#cntCxpR').text(cxpR.length);
 
                     actualizarVisibilidadTabs(tipoCuenta);
+
+                    // Renderizar solo la pestaña actualmente visible
+                    var activeTarget = $('#tabsSaldosCP .nav-link.active').attr('data-bs-target') || '#tabCxcTerceros';
+                    cargarTablaSiPendiente(activeTarget);
 
                     var totalReg = cxcT.length + cxcR.length + cxpT.length + cxpR.length;
                     sicToast('Consulta completada (' + totalReg + ' registros).', 'success');

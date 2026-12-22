@@ -38,7 +38,7 @@ trait SituacionFinancieraNavaTraits
         $periodos = ConPeriodo::where('COD_ANIO', '=', $anio)
             ->where('COD_EMPR', '=', $empresaId)
             ->where('COD_ESTADO', '=', 1)
-            ->orderBy('COD_MES', 'asc')
+            ->orderBy('COD_MES', 'desc')
             ->pluck('TXT_NOMBRE', 'COD_PERIODO')
             ->toArray();
 

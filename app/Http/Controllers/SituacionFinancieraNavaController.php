@@ -36,8 +36,9 @@ class SituacionFinancieraNavaController extends Controller
         $anio         = date('Y');
         $arrayAnioPc  = $this->sfn_array_anio_cuentas_contable($empresaId);
         $comboAnioPc  = $this->gn_combo_array('SELECCIONE OPCION', '', $arrayAnioPc);
-        $comboPeriodo = ['' => 'SELECCIONE OPCION'];
+        $comboPeriodo = $this->sfn_combo_periodo_xanio_xempresa($anio, $empresaId);
         $comboReporte = [
+            ''            => 'SELECCIONE OPCION',
             'DETALLADO'   => 'DETALLADO',
             'CONSOLIDADO' => 'CONSOLIDADO',
         ];
@@ -47,7 +48,7 @@ class SituacionFinancieraNavaController extends Controller
             'combo_anio_pc' => $comboAnioPc,
             'combo_periodo' => $comboPeriodo,
             'combo_reporte' => $comboReporte,
-            'anio'          => '',
+            'anio'          => $anio,
             'sel_periodo'   => '',
         ]);
     }

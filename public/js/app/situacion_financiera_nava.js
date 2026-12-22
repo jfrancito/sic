@@ -39,8 +39,9 @@
         }
 
         function inicializarTablaReporte(periodos, datos) {
+            var usarScroll = (periodos || []).length + 3 > 8;
             var cols = [
-                { title: 'ESTADO DE SITUACIÓN FINANCIERA NAVA', field: 'TITULO', minWidth: 280, frozen: true }
+                { title: 'ESTADO DE SITUACIÓN FINANCIERA NAVA', field: 'TITULO', minWidth: 280, frozen: usarScroll }
             ];
 
             (periodos || []).forEach(function (p) {
@@ -87,37 +88,41 @@
             });
         }
 
-        inicializarTablaReporte([], []);
-        inicializarTablaExcel([]);
-
         function poblarPeriodos(anio) {
             var $ini = $('#periodo_inicio_id');
             var $fin = $('#periodo_fin_id');
 
             if (!anio) {
-                $ini.empty().append('<option value="">SELECCIONE OPCION</option>').val('').trigger('change');
-                $fin.empty().append('<option value="">SELECCIONE OPCION</option>').val('').trigger('change');
+                $ini.empty().append(new Option('SELECCIONE OPCION', '')).val('').trigger('change.select2');
+                $fin.empty().append(new Option('SELECCIONE OPCION', '')).val('').trigger('change.select2');
                 return;
             }
 
             sicAjaxPost('/ajax-combo-periodo-xanio-xempresa', {
-                _token: $('#token').val(),
+                _token: $('#token').val() || $('meta[name="csrf-token"]').attr('content'),
                 anio: anio
             }, {
                 mensaje: 'Cargando períodos…',
                 onSuccess: function (res) {
                     var data = (res && res.data) ? res.data : {};
                     [$ini, $fin].forEach(function ($sel) {
-                        $sel.empty().append($('<option>', { value: '', text: 'SELECCIONE OPCION' }));
+                        $sel.empty().append(new Option('SELECCIONE OPCION', ''));
                         Object.keys(data).forEach(function (k) {
                             if (k === '') { return; }
-                            $sel.append($('<option>', { value: k, text: data[k] }));
+                            $sel.append(new Option(data[k], k));
                         });
-                        $sel.val('').trigger('change');
+                        $sel.val('').trigger('change.select2');
                     });
                 }
             });
         }
+
+        $root.on('change', '#anio', function () {
+            poblarPeriodos($(this).val());
+        });
+
+        try { inicializarTablaReporte([], []); } catch (e) { console.error(e); }
+        try { inicializarTablaExcel([]); } catch (e) { console.error(e); }
 
         function exportarMultiHojaSf(res) {
             if (typeof ExcelJS === 'undefined') {
@@ -225,10 +230,6 @@
                 }
             }, 80);
         }
-
-        $root.on('change', '#anio', function () {
-            poblarPeriodos($(this).val());
-        });
 
         $root.on('click', '.buscarsf', function () {
             var $form = $('#formSfNava');

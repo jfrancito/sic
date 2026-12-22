@@ -69,7 +69,7 @@
                                 </div>
                                 <div class="col-12 col-sm-6 col-md-6">
                                     <x-form.select label="Caja / Banco" name="caja_banco_id" id="caja_banco_id"
-                                        :options="$combo_cajabanco" value="" icon="ri-bank-line" col="12" required="required" />
+                                        :options="$combo_cajabanco" value="" icon="ri-bank-line" col="12" />
                                 </div>
                             </div>
                         </form>

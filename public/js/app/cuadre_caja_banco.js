@@ -68,7 +68,7 @@
 
         tabla = sicCrearTabla('#tablaCuadreCajaBanco', {
             data: [],
-            placeholder: 'Seleccione un periodo y una caja/banco, luego presione Buscar.',
+            placeholder: 'Seleccione un periodo y presione Buscar.',
             columns: [
                 { title: '#',                   field: 'nro',                 width: 55, hozAlign: 'center' },
                 { title: 'FECHA',               field: 'fecha',               width: 100, hozAlign: 'center' },
@@ -244,7 +244,7 @@
             if (!sicValidarForm($form)) { return; }
 
             lastPeriodoId = $('#periodo_id').val();
-            lastCajaBancoId = $('#caja_banco_id').val();
+            lastCajaBancoId = $('#caja_banco_id').val() || '';
 
             sicAjaxPost('/ajax-lista-cuadre-caja-banco', {
                 _token: $('#token').val(),

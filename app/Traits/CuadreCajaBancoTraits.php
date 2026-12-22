@@ -78,6 +78,38 @@ trait CuadreCajaBancoTraits
         $fecIni = date('Ymd', strtotime($periodo->FEC_INICIO));
         $fecFin = date('Ymd', strtotime($periodo->FEC_FIN));
 
+        if ($cajaBancoId === '') {
+            return [
+                'operaciones' => [],
+                'resumen'     => [
+                    'banco_nombre'     => '',
+                    'cuenta_banco'     => '',
+                    'periodo_nombre'   => (string) $periodo->TXT_NOMBRE,
+                    'periodo_rango'    => date('d/m/Y', strtotime($periodo->FEC_INICIO)) . ' al ' . date('d/m/Y', strtotime($periodo->FEC_FIN)),
+                    'fecha_saldo_ini'  => date('d/m/Y', strtotime($periodo->FEC_INICIO . ' -1 day')),
+                    'saldo_ini_op'     => 0.0,
+                    'saldo_ini_ct'     => 0.0,
+                    'dif_saldo_ini'    => 0.0,
+                    'tot_ingreso_op'   => 0.0,
+                    'tot_debe_ct'      => 0.0,
+                    'dif_ingreso'      => 0.0,
+                    'tot_egreso_op'    => 0.0,
+                    'tot_haber_ct'     => 0.0,
+                    'dif_egreso'       => 0.0,
+                    'saldo_fin_op'     => 0.0,
+                    'saldo_fin_ct'     => 0.0,
+                    'dif_saldo_fin'    => 0.0,
+                    'es_cuadrado'      => true,
+                    'cant_total'       => 0,
+                    'cant_con_asiento' => 0,
+                    'cant_sin_asiento' => 0,
+                    'cant_diferencia'  => 0,
+                    'cant_cuadrados'   => 0,
+                    'cant_sin_modelo'  => 0,
+                ],
+            ];
+        }
+
         $banco = DB::table('TES.CAJA_BANCO as CB')
             ->leftJoin('WEB.cuentacontables as CC', 'CC.id', '=', 'CB.TXT_TIPO_REFERENCIA')
             ->where('CB.COD_EMPR', '=', $empresaId)

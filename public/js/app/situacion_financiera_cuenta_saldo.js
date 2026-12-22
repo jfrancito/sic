@@ -17,7 +17,6 @@
 
         var idopcion = $root.data('idopcion') || $('#idopcion').val();
         var tabla = null;
-        var preloadXhr = null;
         var tieneDatos = false;
 
         sicInitSelect2($root);
@@ -95,23 +94,6 @@
                         });
                         $sel.val('').trigger('change');
                     });
-                }
-            });
-        }
-
-        function preloadDivSaldos() {
-            var pIni = $('#periodo_inicio_id').val();
-            var pFin = $('#periodo_fin_id').val();
-            if (!pFin) { return; }
-            if (preloadXhr) { preloadXhr.abort(); }
-
-            preloadXhr = $.ajax({
-                type: 'POST',
-                url: ruta('/ajax-preload-situacion-financiera-cuenta-saldo'),
-                data: {
-                    _token: $('#token').val(),
-                    periodo_inicio_id: pIni,
-                    periodo_fin_id: pFin
                 }
             });
         }
@@ -315,10 +297,6 @@
 
         $root.on('change', '#anio', function () {
             poblarPeriodos($(this).val());
-        });
-
-        $root.on('change', '#periodo_inicio_id, #periodo_fin_id', function () {
-            preloadDivSaldos();
         });
 
         $root.on('input', '#filtroCuentaSaldo', function () {

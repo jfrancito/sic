@@ -16,6 +16,8 @@ trait ReporteContratoEstibaCanjeTraits
      */
     private function rce_obtener_reporte(string $codEmpresa, string $fechaInicio, string $fechaFin): array
     {
+        DB::connection('sqlsrv')->statement('SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED');
+
         $fecInicioSp = str_replace('-', '', $fechaInicio);
         $fecFinSp    = str_replace('-', '', $fechaFin);
 

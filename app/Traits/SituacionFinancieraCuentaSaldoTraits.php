@@ -172,88 +172,92 @@ trait SituacionFinancieraCuentaSaldoTraits
         }
 
         return Cache::remember($cacheKey, now()->addMinutes(120), function () use ($codEmpr, $fFinHabilitacion) {
-            $fecHab = date('Ymd 00:00:00', strtotime($fFinHabilitacion));
-            $tc     = '3.14';
-            $vacio  = '';
+            $lock = Cache::lock('lock_rps_tbl_general_485', 300);
 
-            try {
-                DB::connection('sqlsrv')->statement("IF OBJECT_ID('tempdb..##TBL_GENERAL') IS NOT NULL DROP TABLE ##TBL_GENERAL;");
-            } catch (\Throwable $ex) {
-                // Silenciar si está bloqueada temporalmente
-            }
+            return $lock->block(180, function () use ($codEmpr, $fFinHabilitacion) {
+                $fecHab = date('Ymd 00:00:00', strtotime($fFinHabilitacion));
+                $tc     = '3.14';
+                $vacio  = '';
 
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC RPS.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
-                @FEC_HABILITACION = ?,
-                @TC_VENTA = ?,
-                @TC_COMPRA = ?,
-                @COD_EMPR = ?,
-                @COD_CENTRO = ?,
-                @COD_RESPONSABLE = ?,
-                @COD_TIPO_CONTRATO = ?,
-                @COD_TIPO_COBRAR_PAGAR = ?');
-
-            $stmt->bindParam(1, $fecHab, PDO::PARAM_STR);
-            $stmt->bindParam(2, $tc, PDO::PARAM_STR);
-            $stmt->bindParam(3, $tc, PDO::PARAM_STR);
-            $stmt->bindParam(4, $codEmpr, PDO::PARAM_STR);
-            $stmt->bindParam(5, $vacio, PDO::PARAM_STR);
-            $stmt->bindParam(6, $vacio, PDO::PARAM_STR);
-            $stmt->bindParam(7, $vacio, PDO::PARAM_STR);
-            $stmt->bindParam(8, $vacio, PDO::PARAM_STR);
-            $stmt->execute();
-            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            try {
-                DB::connection('sqlsrv')->statement("IF OBJECT_ID('tempdb..##TBL_GENERAL') IS NOT NULL DROP TABLE ##TBL_GENERAL;");
-            } catch (\Throwable $ex) {
-                // Silenciar
-            }
-
-            $excluirTipos = [
-                'CONTRATO DE TRANSPORTE DE CARGA',
-                'DOCUMENTO POR ESTIBA Y/O DESESTIBA',
-                'DOCUMENTO INTERNO SECADO',
-            ];
-
-            $mapTotales        = [];
-            $detallePorTitular = [];
-
-            foreach ($rows as $item) {
-                if (trim((string) ($item['IND_CP'] ?? '')) !== 'P') {
-                    continue;
+                try {
+                    DB::connection('sqlsrv')->statement("IF OBJECT_ID('tempdb..##TBL_GENERAL') IS NOT NULL DROP TABLE ##TBL_GENERAL;");
+                } catch (\Throwable $ex) {
+                    // Silenciar si está bloqueada temporalmente
                 }
 
-                $tipoDoc = trim((string) ($item['TipoDocumento'] ?? ''));
-                if (in_array($tipoDoc, $excluirTipos, true)) {
-                    continue;
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC RPS.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
+                    @FEC_HABILITACION = ?,
+                    @TC_VENTA = ?,
+                    @TC_COMPRA = ?,
+                    @COD_EMPR = ?,
+                    @COD_CENTRO = ?,
+                    @COD_RESPONSABLE = ?,
+                    @COD_TIPO_CONTRATO = ?,
+                    @COD_TIPO_COBRAR_PAGAR = ?');
+
+                $stmt->bindParam(1, $fecHab, PDO::PARAM_STR);
+                $stmt->bindParam(2, $tc, PDO::PARAM_STR);
+                $stmt->bindParam(3, $tc, PDO::PARAM_STR);
+                $stmt->bindParam(4, $codEmpr, PDO::PARAM_STR);
+                $stmt->bindParam(5, $vacio, PDO::PARAM_STR);
+                $stmt->bindParam(6, $vacio, PDO::PARAM_STR);
+                $stmt->bindParam(7, $vacio, PDO::PARAM_STR);
+                $stmt->bindParam(8, $vacio, PDO::PARAM_STR);
+                $stmt->execute();
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                try {
+                    DB::connection('sqlsrv')->statement("IF OBJECT_ID('tempdb..##TBL_GENERAL') IS NOT NULL DROP TABLE ##TBL_GENERAL;");
+                } catch (\Throwable $ex) {
+                    // Silenciar
                 }
 
-                $nomCliente = trim((string) ($item['NOM_CLIENTE'] ?? ''));
-                if ($nomCliente === '') {
-                    continue;
+                $excluirTipos = [
+                    'CONTRATO DE TRANSPORTE DE CARGA',
+                    'DOCUMENTO POR ESTIBA Y/O DESESTIBA',
+                    'DOCUMENTO INTERNO SECADO',
+                ];
+
+                $mapTotales        = [];
+                $detallePorTitular = [];
+
+                foreach ($rows as $item) {
+                    if (trim((string) ($item['IND_CP'] ?? '')) !== 'P') {
+                        continue;
+                    }
+
+                    $tipoDoc = trim((string) ($item['TipoDocumento'] ?? ''));
+                    if (in_array($tipoDoc, $excluirTipos, true)) {
+                        continue;
+                    }
+
+                    $nomCliente = trim((string) ($item['NOM_CLIENTE'] ?? ''));
+                    if ($nomCliente === '') {
+                        continue;
+                    }
+
+                    $capital = $this->sfcs_to_float($item['CAN_CAPITAL_SALDO'] ?? 0);
+                    $interes = $this->sfcs_to_float($item['CAN_INTERES_SALDO'] ?? 0);
+                    $monto   = (float) ($capital + $interes);
+
+                    $key = mb_strtoupper($nomCliente, 'UTF-8');
+                    if (!isset($mapTotales[$key])) {
+                        $mapTotales[$key] = 0.0;
+                    }
+                    $mapTotales[$key] += $monto;
+
+                    $detallePorTitular[$key][] = array_merge($item, [
+                        'MONTO_485'         => round($monto, 2),
+                        'CAN_CAPITAL_SALDO' => round($capital, 2),
+                        'CAN_INTERES_SALDO' => round($interes, 2),
+                    ]);
                 }
 
-                $capital = $this->sfcs_to_float($item['CAN_CAPITAL_SALDO'] ?? 0);
-                $interes = $this->sfcs_to_float($item['CAN_INTERES_SALDO'] ?? 0);
-                $monto   = (float) ($capital + $interes);
-
-                $key = mb_strtoupper($nomCliente, 'UTF-8');
-                if (!isset($mapTotales[$key])) {
-                    $mapTotales[$key] = 0.0;
-                }
-                $mapTotales[$key] += $monto;
-
-                $detallePorTitular[$key][] = array_merge($item, [
-                    'MONTO_485'         => round($monto, 2),
-                    'CAN_CAPITAL_SALDO' => round($capital, 2),
-                    'CAN_INTERES_SALDO' => round($interes, 2),
-                ]);
-            }
-
-            return [
-                'totales' => $mapTotales,
-                'detalle' => $detallePorTitular,
-            ];
+                return [
+                    'totales' => $mapTotales,
+                    'detalle' => $detallePorTitular,
+                ];
+            });
         });
     }
 
