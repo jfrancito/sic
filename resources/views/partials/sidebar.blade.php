@@ -171,10 +171,13 @@
 				</a>
 			</li>
 			<li class="menu-item">
-				<a href="{{ url('cerrarsession') }}" class="menu-link logout">
-					<span class="material-symbols-outlined menu-icon">logout</span>
-					<span class="title">Salir</span>
-				</a>
+				<form method="POST" action="{{ url('cerrarsession') }}" class="m-0">
+					@csrf
+					<button type="submit" class="menu-link logout w-100 text-start border-0 bg-transparent">
+						<span class="material-symbols-outlined menu-icon">logout</span>
+						<span class="title">Salir</span>
+					</button>
+				</form>
 			</li>
 		</ul>
 	</aside>

@@ -702,6 +702,8 @@ Route::middleware(['authaw'])->group(function () {
     Route::get('/reporte-pagos-ventas-referencias/{idopcion}',       [ReportePagosVentasReferenciasController::class, 'actionReportePagosVentasReferencias'])->name('pagos-ventas-ref.lista');
     Route::post('/ajax-buscar-pagos-ventas-referencias',             [ReportePagosVentasReferenciasController::class, 'actionAjaxBuscarPagosVentasReferencias'])->name('pagos-ventas-ref.ajax-lista');
     Route::post('/descargar-pagos-ventas-referencias-excel',         [ReportePagosVentasReferenciasController::class, 'actionDescargarPagosVentasReferenciasExcel'])->name('pagos-ventas-ref.excel');
+    // ── Keep-Alive de sesión y renovación de CSRF ──────────────
+    Route::get('/keep-alive', [UserController::class, 'actionKeepAlive'])->name('session.keep-alive');
 });
 
-Route::get('/cerrarsession', [UserController::class, 'actionLogout'])->name('logout');
+Route::post('/cerrarsession', [UserController::class, 'actionLogout'])->name('logout');
