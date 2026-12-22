@@ -2,6 +2,10 @@
 
 @section('title', 'Listado de Asientos - ' . $nom_empresa)
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/sic-conciliacion-cuadres.css?v=' . $version) }}">
+@endpush
+
 @section('breadcrumb')
 <div class="breadcrumb-card mb-4 d-sm-flex align-items-center justify-content-between">
     <div>

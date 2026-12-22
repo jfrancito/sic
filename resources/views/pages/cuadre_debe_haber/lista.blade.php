@@ -2,6 +2,10 @@
 
 @section('title', 'Cuadre Debe Haber')
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/sic-conciliacion-cuadres.css?v=' . $version) }}">
+@endpush
+
 @section('breadcrumb')
 <div class="breadcrumb-card mb-4 d-sm-flex align-items-center justify-content-between">
     <div>
@@ -64,18 +68,18 @@
 
                 {{-- Dashboard de resultados (visible tras consultar) --}}
                 <div id="bloqueResultadosCuadreDH" class="ocultar">
-                    <div class="sic-kpi-grid mb-3">
-                        <div class="sic-kpi-card sic-kpi-total">
-                            <div class="sic-kpi-label">Total Asientos</div>
-                            <div class="sic-kpi-value" id="kpiTotalRegistros">0</div>
+                    <div class="sic-cc-kpi-grid mb-3">
+                        <div class="sic-cc-kpi-card sic-cc-kpi-total">
+                            <div class="sic-cc-kpi-label">Total Asientos</div>
+                            <div class="sic-cc-kpi-value" id="kpiTotalRegistros">0</div>
                         </div>
-                        <div class="sic-kpi-card sic-kpi-ok">
-                            <div class="sic-kpi-label"><i class="bi bi-check-circle me-1"></i> Cuadran</div>
-                            <div class="sic-kpi-value" id="kpiTotalOk">0</div>
+                        <div class="sic-cc-kpi-card sic-cc-kpi-ok">
+                            <div class="sic-cc-kpi-label"><i class="bi bi-check-circle me-1"></i> Cuadran</div>
+                            <div class="sic-cc-kpi-value" id="kpiTotalOk">0</div>
                         </div>
-                        <div class="sic-kpi-card sic-kpi-error">
-                            <div class="sic-kpi-label"><i class="bi bi-exclamation-circle me-1"></i> Con Error</div>
-                            <div class="sic-kpi-value" id="kpiTotalError">0</div>
+                        <div class="sic-cc-kpi-card sic-cc-kpi-error">
+                            <div class="sic-cc-kpi-label"><i class="bi bi-exclamation-circle me-1"></i> Con Error</div>
+                            <div class="sic-cc-kpi-value" id="kpiTotalError">0</div>
                         </div>
                     </div>
 

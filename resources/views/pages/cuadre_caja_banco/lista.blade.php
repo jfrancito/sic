@@ -2,6 +2,10 @@
 
 @section('title', 'Cuadre Caja Banco')
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/sic-conciliacion-cuadres.css?v=' . $version) }}">
+@endpush
+
 @section('breadcrumb')
 <div class="breadcrumb-card mb-4 d-sm-flex align-items-center justify-content-between">
     <div>
@@ -130,27 +134,27 @@
                                         <div class="col-12 col-lg-4">
                                             <div class="row g-2">
                                                 <div class="col-6">
-                                                    <div class="sic-kpi-card sic-kpi-info">
-                                                        <div class="sic-kpi-label">Total Movimientos</div>
-                                                        <div class="sic-kpi-val" id="ccbKpiTotal">0</div>
+                                                    <div class="sic-cc-kpi-card sic-cc-kpi-info">
+                                                        <div class="sic-cc-kpi-label">Total Movimientos</div>
+                                                        <div class="sic-cc-kpi-val" id="ccbKpiTotal">0</div>
                                                     </div>
                                                 </div>
                                                 <div class="col-6">
-                                                    <div class="sic-kpi-card sic-kpi-success">
-                                                        <div class="sic-kpi-label">Con Asiento</div>
-                                                        <div class="sic-kpi-val" id="ccbKpiConAsiento">0</div>
+                                                    <div class="sic-cc-kpi-card sic-cc-kpi-success">
+                                                        <div class="sic-cc-kpi-label">Con Asiento</div>
+                                                        <div class="sic-cc-kpi-val" id="ccbKpiConAsiento">0</div>
                                                     </div>
                                                 </div>
                                                 <div class="col-6">
-                                                    <div class="sic-kpi-card sic-kpi-danger">
-                                                        <div class="sic-kpi-label">Sin Asiento (Falta)</div>
-                                                        <div class="sic-kpi-val" id="ccbKpiSinAsiento">0</div>
+                                                    <div class="sic-cc-kpi-card sic-cc-kpi-danger">
+                                                        <div class="sic-cc-kpi-label">Sin Asiento (Falta)</div>
+                                                        <div class="sic-cc-kpi-val" id="ccbKpiSinAsiento">0</div>
                                                     </div>
                                                 </div>
                                                 <div class="col-6">
-                                                    <div class="sic-kpi-card sic-kpi-warning">
-                                                        <div class="sic-kpi-label">Sin Asiento Modelo</div>
-                                                        <div class="sic-kpi-val" id="ccbKpiSinModelo">0</div>
+                                                    <div class="sic-cc-kpi-card sic-cc-kpi-warning">
+                                                        <div class="sic-cc-kpi-label">Sin Asiento Modelo</div>
+                                                        <div class="sic-cc-kpi-val" id="ccbKpiSinModelo">0</div>
                                                     </div>
                                                 </div>
                                             </div>

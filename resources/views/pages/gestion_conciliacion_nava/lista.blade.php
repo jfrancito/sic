@@ -2,6 +2,10 @@
 
 @section('title', 'Conciliación Nava - PLE')
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('assets/css/sic-conciliacion-cuadres.css?v=' . $version) }}">
+@endpush
+
 @section('breadcrumb')
 <div class="breadcrumb-card mb-4 d-sm-flex align-items-center justify-content-between">
     <div>
@@ -84,27 +88,27 @@
                 <div id="resumenConciliacionNava" class="d-none mb-3">
                     <div class="row g-2">
                         <div class="col-6 col-md-3">
-                            <div class="sic-kpi-card sic-kpi-success">
-                                <div class="sic-kpi-label">Conciliados</div>
-                                <div class="sic-kpi-val" id="kpiConciliados">0</div>
+                            <div class="sic-cc-kpi-card sic-cc-kpi-success">
+                                <div class="sic-cc-kpi-label">Conciliados</div>
+                                <div class="sic-cc-kpi-val" id="kpiConciliados">0</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
-                            <div class="sic-kpi-card sic-kpi-warning">
-                                <div class="sic-kpi-label">Diferencias</div>
-                                <div class="sic-kpi-val" id="kpiDiferencias">0</div>
+                            <div class="sic-cc-kpi-card sic-cc-kpi-warning">
+                                <div class="sic-cc-kpi-label">Diferencias</div>
+                                <div class="sic-cc-kpi-val" id="kpiDiferencias">0</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
-                            <div class="sic-kpi-card sic-kpi-danger">
-                                <div class="sic-kpi-label">Solo en Nava</div>
-                                <div class="sic-kpi-val" id="kpiSoloNava">0</div>
+                            <div class="sic-cc-kpi-card sic-cc-kpi-danger">
+                                <div class="sic-cc-kpi-label">Solo en Nava</div>
+                                <div class="sic-cc-kpi-val" id="kpiSoloNava">0</div>
                             </div>
                         </div>
                         <div class="col-6 col-md-3">
-                            <div class="sic-kpi-card sic-kpi-info">
-                                <div class="sic-kpi-label">Solo en SIC</div>
-                                <div class="sic-kpi-val" id="kpiSoloSic">0</div>
+                            <div class="sic-cc-kpi-card sic-cc-kpi-info">
+                                <div class="sic-cc-kpi-label">Solo en SIC</div>
+                                <div class="sic-cc-kpi-val" id="kpiSoloSic">0</div>
                             </div>
                         </div>
                     </div>
