@@ -34,9 +34,6 @@
                     <button type="button" class="sic-btn sic-btn-soft" id="btnPreviewReporteAF">
                         <i class="bi bi-search"></i> Vista Previa
                     </button>
-                    <button type="button" class="sic-btn sic-btn-excel" id="btnExcelTabReporteAF">
-                        <i class="bi bi-file-earmark-excel"></i> Exportar (.xlsx)
-                    </button>
                 </div>
             </div>
 
@@ -59,7 +56,7 @@
                                 icon="ri-file-list-3-line" col="5" required="required" />
 
                             <x-form.select label="Tipo de Descarga (*)" name="extension" id="rep_af_extension"
-                                :options="['excel' => 'Excel (.xls)', 'txt' => 'Archivo Plano PLE (.txt)']" value="excel"
+                                :options="['excel' => 'Excel (.xlsx)', 'txt' => 'Archivo Plano PLE (.txt)']" value="excel"
                                 icon="ri-download-cloud-2-line" col="3" required="required" />
 
                             <div class="col-lg-2">
@@ -82,5 +79,6 @@
 
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
 <script src="{{ asset('js/app/reporte_activos_fijos.js?v=' . $version) }}"></script>
 @endpush

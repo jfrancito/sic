@@ -125,6 +125,27 @@
 								}
 							}
 						}
+						if (stripos(trim($grupo->nombre ?? ''), 'Diario') !== false) {
+							$ordenDiario = [
+								'Entrega de Activos'              => 1,
+								'Recepcion de Activos'            => 2,
+								'Depreciación y Asiento de Activos' => 3,
+								'Cuadro de Depreciaciones'        => 4,
+								'Transferencias Realizadas'       => 5,
+								'Activos Asignados'               => 6,
+								'Reporte Activos Fijos'           => 7,
+								'Reversión del igv'               => 8,
+								'Distribución de Costo y Gasto'   => 9,
+								'Asiento Laborales'               => 10,
+							];
+							usort($opcionesAutorizadas, function ($a, $b) use ($ordenDiario) {
+								$nomA = trim($a['opcion']->nombre ?? '');
+								$nomB = trim($b['opcion']->nombre ?? '');
+								$ordA = $ordenDiario[$nomA] ?? (is_numeric($a['opcion']->orden ?? null) ? (int) $a['opcion']->orden : 999);
+								$ordB = $ordenDiario[$nomB] ?? (is_numeric($b['opcion']->orden ?? null) ? (int) $b['opcion']->orden : 999);
+								return $ordA <=> $ordB;
+							});
+						}
 					@endphp
 					
 					@if(count($opcionesAutorizadas) > 0)
@@ -143,7 +164,7 @@
 									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
 										<span class="menu-title-text">ACTIVOS FIJOS</span>
 									</li>
-								@elseif($opcion->nombre == 'Reversiones del IGV')
+								@elseif(in_array(trim($opcion->nombre), ['Reversión del igv']))
 									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
 										<span class="menu-title-text">IGV</span>
 									</li>
