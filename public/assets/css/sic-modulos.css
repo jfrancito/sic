@@ -573,6 +573,110 @@ input.form-control.sic-buscador::placeholder,
     padding-left: 14px !important;
 }
 
+/* Diálogos Compensaciones (Observado / Confirmar Generación) */
+.sic-swal-comp-warning {
+    border-top: 6px solid #f5b800 !important;
+    border-radius: 6px !important;
+    padding: 1.5rem 1.75rem 1.5rem !important;
+}
+.sic-swal-comp-warning .swal2-title {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    line-height: 1.3 !important;
+    padding-top: 0.25rem !important;
+}
+.sic-swal-comp-warning .swal2-html-container {
+    font-size: 0.92rem !important;
+    color: #334155 !important;
+    line-height: 1.55 !important;
+    margin: 0.75rem 0 1.25rem !important;
+}
+.sic-obs-criterio-box {
+    background-color: #f5b800;
+    color: #ffffff;
+    border-radius: 4px;
+    padding: 16px 18px;
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: left;
+    margin-top: 16px;
+}
+.sic-obs-criterio-box code {
+    background-color: #ffffff;
+    color: #1d4ed8;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+    font-size: 11.5px;
+}
+.sic-swal-btn-ok {
+    background-color: #eef2f6 !important;
+    color: #1e293b !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    padding: 10px 26px !important;
+    border-radius: 5px !important;
+    border: 0 !important;
+    text-transform: uppercase;
+}
+.sic-swal-btn-ok:hover {
+    background-color: #e2e8f0 !important;
+}
+.sic-swal-btn-warn-confirm {
+    background-color: #f5b800 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    padding: 10px 20px !important;
+    border-radius: 5px !important;
+    border: 0 !important;
+    text-transform: uppercase;
+}
+.sic-swal-btn-warn-confirm:hover {
+    background-color: #d9a300 !important;
+}
+.sic-swal-comp-danger {
+    border-top: 6px solid #dc2626 !important;
+    border-radius: 6px !important;
+    padding: 1.5rem 1.75rem 1.5rem !important;
+}
+.sic-swal-comp-danger .swal2-title {
+    font-size: 1.35rem !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    line-height: 1.3 !important;
+    padding-top: 0.25rem !important;
+}
+.sic-swal-comp-danger .swal2-html-container {
+    font-size: 0.92rem !important;
+    color: #334155 !important;
+    line-height: 1.55 !important;
+    margin: 0.75rem 0 1.25rem !important;
+}
+.sic-swal-btn-danger-confirm {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    font-size: 13px !important;
+    padding: 10px 20px !important;
+    border-radius: 5px !important;
+    border: 0 !important;
+    text-transform: uppercase;
+}
+.sic-swal-btn-danger-confirm:hover {
+    background-color: #b91c1c !important;
+}
+.sic-swal-comp-gen-left .swal2-title,
+.sic-swal-comp-gen-left .swal2-html-container {
+    text-align: left !important;
+}
+.sic-swal-comp-gen-left .swal2-actions {
+    justify-content: flex-end !important;
+    width: 100% !important;
+    gap: 8px;
+}
+
 /* Panel ASIENTO en Reporte Caja / Bancos */
 .sic-asiento-panel {
     border: 1px solid #cbd5e1;
@@ -3354,4 +3458,151 @@ input.form-control.sic-buscador::placeholder,
 .sic-tabulator .tabulator-row.sic-fila-inconsistente,
 .sic-tabulator .tabulator-row.tabulator-row-even.sic-fila-inconsistente {
     background-color: #fff8f8 !important;
+}
+
+/* ── Sidebar más amplio y barra de desplazamiento vertical más notoria ── */
+.sidebar-area {
+    width: 315px;
+}
+[sidebar-data-theme="sidebar-hide"] .sidebar-area:hover {
+    width: 315px;
+}
+@media only screen and (min-width: 1800px) {
+    .main-content {
+        padding-left: 328px;
+    }
+    [sidebar-data-theme="sidebar-hide"] .main-content {
+        padding-left: 92px;
+    }
+}
+@media only screen and (min-width: 1200px) and (max-width: 1799px) {
+    .main-content {
+        padding-left: 317px;
+    }
+    [sidebar-data-theme="sidebar-hide"] .main-content {
+        padding-left: 92px;
+    }
+}
+
+#sidebar-area .simplebar-track.simplebar-vertical {
+    width: 10px !important;
+    background: rgba(100, 116, 139, 0.14);
+    border-radius: 6px;
+    right: 2px !important;
+    pointer-events: auto;
+}
+#sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar {
+    width: 8px !important;
+    right: 1px !important;
+    min-height: 36px !important;
+    cursor: pointer;
+}
+#sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar:before {
+    background: #64748b !important;
+    border-radius: 6px !important;
+    opacity: 0.75 !important;
+}
+#sidebar-area .simplebar-track.simplebar-vertical:hover .simplebar-scrollbar:before,
+#sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar.simplebar-visible:before {
+    opacity: 0.9 !important;
+}
+#sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar:hover:before {
+    background: #1d3a6d !important;
+    opacity: 1 !important;
+}
+
+[data-theme="dark"] #sidebar-area .simplebar-track.simplebar-vertical,
+body[data-theme="dark"] #sidebar-area .simplebar-track.simplebar-vertical {
+    background: rgba(255, 255, 255, 0.08);
+}
+[data-theme="dark"] #sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar:before,
+body[data-theme="dark"] #sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar:before {
+    background: #60a5fa !important;
+    opacity: 0.78 !important;
+}
+[data-theme="dark"] #sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar:hover:before,
+body[data-theme="dark"] #sidebar-area .simplebar-track.simplebar-vertical .simplebar-scrollbar:hover:before {
+    background: #93c5fd !important;
+    opacity: 1 !important;
+}
+
+/* ── Reportes Contabilidad Operativo (resaltado de repetidos y filas resumen) ── */
+.badge-repetido {
+    display: inline-block;
+    padding: 2px 5px;
+    font-size: 9px;
+    font-weight: 700;
+    line-height: 1;
+    color: #ffffff;
+    background-color: #f39c12;
+    border-radius: 3px;
+    margin-left: 4px;
+    vertical-align: middle;
+}
+.sic-tabulator .tabulator-row.rco-fila-repetida,
+.sic-tabulator .tabulator-row.tabulator-row-even.rco-fila-repetida {
+    color: #111827 !important;
+}
+.sic-tabulator .tabulator-row.rco-fila-repetida .tabulator-cell {
+    background-color: transparent !important;
+    color: #111827 !important;
+}
+.sic-tabulator .tabulator-row.rco-fila-repetida:hover {
+    filter: brightness(0.95);
+}
+.sic-tabulator .tabulator-row.rco-fila-resumen,
+.sic-tabulator .tabulator-row.tabulator-row-even.rco-fila-resumen {
+    background-color: #6da1fc !important;
+    color: #070707 !important;
+    font-weight: 700 !important;
+}
+.sic-tabulator .tabulator-row.rco-fila-resumen .tabulator-cell {
+    background-color: transparent !important;
+    color: #070707 !important;
+    font-weight: 700 !important;
+}
+
+/* ── Análisis de Gastos Mensual (niveles A/B/C/D y pie TOTAL GENERAL) ── */
+.sic-tabulator .tabulator-row.ag-nivel-a,
+.sic-tabulator .tabulator-row.tabulator-row-even.ag-nivel-a {
+    background-color: #5f99f5 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
+.sic-tabulator .tabulator-row.ag-nivel-b,
+.sic-tabulator .tabulator-row.tabulator-row-even.ag-nivel-b {
+    background-color: #577cb9 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
+.sic-tabulator .tabulator-row.ag-nivel-c,
+.sic-tabulator .tabulator-row.tabulator-row-even.ag-nivel-c {
+    background-color: #add8e6 !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
+.sic-tabulator .tabulator-row.ag-nivel-d,
+.sic-tabulator .tabulator-row.tabulator-row-even.ag-nivel-d {
+    background-color: #3bc4fa !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
+.sic-tabulator .tabulator-row.ag-nivel-a .tabulator-cell,
+.sic-tabulator .tabulator-row.ag-nivel-b .tabulator-cell,
+.sic-tabulator .tabulator-row.ag-nivel-c .tabulator-cell,
+.sic-tabulator .tabulator-row.ag-nivel-d .tabulator-cell {
+    background-color: transparent !important;
+    color: #000000 !important;
+    font-weight: 700 !important;
+}
+.ag-tabla-totales .tabulator-footer .tabulator-calcs-holder,
+.ag-tabla-totales .tabulator-footer .tabulator-calcs-holder .tabulator-row {
+    background-color: #4285f4 !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+}
+.ag-tabla-totales .tabulator-footer .tabulator-calcs-holder .tabulator-cell {
+    background-color: transparent !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
 }

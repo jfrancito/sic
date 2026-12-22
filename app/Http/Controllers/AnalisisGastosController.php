@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Periodo;
 use App\Traits\AnalisisGastosTraits;
 use App\Traits\GeneralesTraits;
 use App\Traits\PlanContableTraits;
@@ -50,13 +51,18 @@ class AnalisisGastosController extends Controller
     public function actionAjaxComboCuentaContableNivelGastos(Request $request)
     {
         $nivel = $request->input('nivel');
-        $anio = $request->input('anio', date('Y'));
+        $anio = $request->input('anio') ?: date('Y');
         $empresaId = Session::get('empresa')->COD_EMPR;
         $cuentas = $this->pc_array_nro_cuentas_nombre_xnivel($empresaId, $nivel, $anio);
 
+        $ordered = [['id' => '', 'text' => 'Seleccione cuenta contable']];
+        foreach ($cuentas as $id => $text) {
+            $ordered[] = ['id' => (string) $id, 'text' => (string) $text];
+        }
+
         return response()->json([
             'success' => true,
-            'options' => $this->gn_combo_array('Seleccione cuenta contable', '', $cuentas),
+            'options' => $ordered,
         ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     }
 
@@ -76,13 +82,15 @@ class AnalisisGastosController extends Controller
             'anio.required'                   => 'El campo Año es obligatorio.',
             'periodo_inicio_id.required'      => 'El campo Periodo Inicio es obligatorio.',
             'periodo_fin_id.required'         => 'El campo Periodo Fin es obligatorio.',
-            'cuenta_contable_id.required'     => 'El campo Cuenta Inicio es obligatorio.',
-            'cuenta_contable_fin_id.required' => 'El campo Cuenta Fin es obligatorio.',
+            'cuenta_contable_id.required'     => 'El campo Cuenta Contable Inicio es obligatorio.',
+            'cuenta_contable_fin_id.required' => 'El campo Cuenta Contable Fin es obligatorio.',
         ]);
 
+        $empresaId = Session::get('empresa')->COD_EMPR;
+        $usuarioId = Session::get('usuario')->id ?? null;
+
         try {
-            $empresaId = Session::get('empresa')->COD_EMPR;
-            Session::save();
+            session_write_close();
 
             $lista = $this->ag_obtener_analisis_gastos(
                 (string) $request->input('periodo_inicio_id'),
@@ -93,15 +101,18 @@ class AnalisisGastosController extends Controller
                 $empresaId
             );
 
+            $prep = $this->ag_preparar_datos_web($lista);
+
             return response()->json([
-                'success' => true,
-                'columns' => $this->ag_columnas_dinamicas($lista),
-                'data'    => $lista,
+                'success'  => true,
+                'periodos' => $prep['periodos'],
+                'data'     => $prep['data'],
+                'footer'   => $prep['footer'],
             ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $e) {
             Log::error('Error en actionAjaxListarAnalisisGastosTabla', [
-                'empresa_id' => Session::get('empresa')->COD_EMPR ?? null,
-                'usuario_id' => Session::get('usuario')->id ?? null,
+                'empresa_id' => $empresaId,
+                'usuario_id' => $usuarioId,
                 'error'      => $e->getMessage(),
             ]);
 
@@ -125,16 +136,20 @@ class AnalisisGastosController extends Controller
             'anio.required'                   => 'El campo Año es obligatorio.',
             'periodo_inicio_id.required'      => 'El campo Periodo Inicio es obligatorio.',
             'periodo_fin_id.required'         => 'El campo Periodo Fin es obligatorio.',
-            'cuenta_contable_id.required'     => 'El campo Cuenta Inicio es obligatorio.',
-            'cuenta_contable_fin_id.required' => 'El campo Cuenta Fin es obligatorio.',
+            'cuenta_contable_id.required'     => 'El campo Cuenta Contable Inicio es obligatorio.',
+            'cuenta_contable_fin_id.required' => 'El campo Cuenta Contable Fin es obligatorio.',
         ]);
 
         $empresaId = Session::get('empresa')->COD_EMPR;
-        Session::save();
+        $empresa = Session::get('empresa')->NOM_EMPR ?? 'EMPRESA';
+        $periodoIniId = (string) $request->input('periodo_inicio_id');
+        $periodoFinId = (string) $request->input('periodo_fin_id');
+
+        session_write_close();
 
         $lista = $this->ag_obtener_analisis_gastos(
-            (string) $request->input('periodo_inicio_id'),
-            (string) $request->input('periodo_fin_id'),
+            $periodoIniId,
+            $periodoFinId,
             (string) $request->input('cuenta_contable_id'),
             (string) $request->input('cuenta_contable_fin_id'),
             (string) $request->input('anio'),
@@ -145,10 +160,20 @@ class AnalisisGastosController extends Controller
             return redirect()->back()->withErrors(['error' => 'No existen registros para exportar.']);
         }
 
-        $nombre = 'REPORTE_GASTOS_MENSUALES_' . date('Ymd_His') . '.xlsx';
-        $path = storage_path('reportesgastos/' . $nombre);
-        $this->gn_escribir_xlsx($this->ag_columnas_dinamicas($lista), $lista, $path, 'Análisis Gastos', 2);
+        $periodoIni = Periodo::where('COD_PERIODO', '=', $periodoIniId)->first();
+        $periodoFin = Periodo::where('COD_PERIODO', '=', $periodoFinId)->first();
 
-        return response()->download($path, $nombre);
+        $iniStr = $periodoIni ? (str_pad((string) $periodoIni->COD_MES, 2, '0', STR_PAD_LEFT) . $periodoIni->COD_ANIO) : '';
+        $finStr = $periodoFin ? (str_pad((string) $periodoFin->COD_MES, 2, '0', STR_PAD_LEFT) . $periodoFin->COD_ANIO) : '';
+
+        $titulo = $empresa . ' - ANÁLISIS DE GASTOS MENSUAL DE LOS PERIODOS ' . $iniStr . ' AL ' . $finStr;
+        $sheetName = ($iniStr !== '' && $finStr !== '') ? ($iniStr . '-' . $finStr) : 'AnalisisGastos';
+        $nombre = 'REPORTEGASTOSMENSUALES(' . $empresa . ').xlsx';
+        $tempFile = 'REPORTEGASTOSMENSUALES_' . uniqid() . '.xlsx';
+        $path = storage_path('reportesgastos/' . $tempFile);
+
+        $this->ag_escribir_xlsx($lista, $path, $sheetName, $titulo);
+
+        return response()->download($path, $nombre)->deleteFileAfterSend(true);
     }
 }

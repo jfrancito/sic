@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Periodo;
 use App\Traits\GeneralesTraits;
 use App\Traits\PlanContableTraits;
 use App\Traits\ReporteContabilidadOperativoTraits;
@@ -61,23 +62,29 @@ class ReporteContabilidadOperativoController extends Controller
             'reporte_id.required'        => 'El campo Tipo Reporte es obligatorio.',
         ]);
 
+        $empresaId = Session::get('empresa')->COD_EMPR ?? null;
+        $usuarioId = Session::get('usuario')->id ?? null;
+
         try {
-            Session::save();
+            session_write_close();
+            $reporteId = (string) $request->input('reporte_id');
             $lista = $this->rco_obtener_datos(
                 (string) $request->input('periodo_inicio_id'),
                 (string) $request->input('periodo_fin_id'),
-                (string) $request->input('reporte_id')
+                $reporteId
             );
 
+            $datosWeb = $this->rco_preparar_datos_web($reporteId, $lista);
+
             return response()->json([
-                'success' => true,
-                'columns' => $this->rco_columnas_dinamicas($lista),
-                'data'    => $lista,
+                'success'    => true,
+                'reporte_id' => $reporteId,
+                'data'       => $datosWeb,
             ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $e) {
             Log::error('Error en actionAjaxBuscarReportesContabilidadOperativo', [
-                'empresa_id' => Session::get('empresa')->COD_EMPR ?? null,
-                'usuario_id' => Session::get('usuario')->id ?? null,
+                'empresa_id' => $empresaId,
+                'usuario_id' => $usuarioId,
                 'error'      => $e->getMessage(),
             ]);
 
@@ -101,22 +108,33 @@ class ReporteContabilidadOperativoController extends Controller
             'reporte_id.required'        => 'El campo Tipo Reporte es obligatorio.',
         ]);
 
-        Session::save();
+        $empresa = Session::get('empresa')->NOM_EMPR ?? 'EMPRESA';
+        $periodoIniId = (string) $request->input('periodo_inicio_id');
+        $periodoFinId = (string) $request->input('periodo_fin_id');
         $reporteId = (string) $request->input('reporte_id');
-        $lista = $this->rco_obtener_datos(
-            (string) $request->input('periodo_inicio_id'),
-            (string) $request->input('periodo_fin_id'),
-            $reporteId
-        );
+
+        session_write_close();
+
+        $lista = $this->rco_obtener_datos($periodoIniId, $periodoFinId, $reporteId);
 
         if (empty($lista)) {
             return redirect()->back()->withErrors(['error' => 'No existen registros para exportar.']);
         }
 
-        $nombre = 'REPORTE_OPERATIVO_' . $reporteId . '_' . date('Ymd_His') . '.xlsx';
-        $path = storage_path('reportesoperativo/' . $nombre);
-        $this->gn_escribir_xlsx($this->rco_columnas_dinamicas($lista), $lista, $path, 'Operativo', 2);
+        $periodoIni = Periodo::where('COD_PERIODO', '=', $periodoIniId)->first();
+        $periodoFin = Periodo::where('COD_PERIODO', '=', $periodoFinId)->first();
 
-        return response()->download($path, $nombre);
+        $titulo = $this->rco_titulo_reporte($reporteId, $empresa, $periodoIni, $periodoFin);
+        $sheetName = ($periodoIni && $periodoFin)
+            ? ($periodoIni->COD_MES . $periodoIni->COD_ANIO . ' AL ' . $periodoFin->COD_MES . $periodoFin->COD_ANIO)
+            : 'Operativo';
+
+        $nombre = 'ValidacionesAsientosContabilidad(' . $empresa . ').xlsx';
+        $tempFile = 'ValidacionesAsientosContabilidad_' . $reporteId . '_' . uniqid() . '.xlsx';
+        $path = storage_path('reportesoperativo/' . $tempFile);
+
+        $this->rco_escribir_xlsx($reporteId, $lista, $path, $sheetName, $titulo);
+
+        return response()->download($path, $nombre)->deleteFileAfterSend(true);
     }
 }

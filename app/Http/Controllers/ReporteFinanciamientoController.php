@@ -7,6 +7,7 @@ use App\Traits\GeneralesTraits;
 use App\Traits\ReporteFinanciamientoTraits;
 use App\Traits\UserTraits;
 use Carbon\Carbon;
+use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -50,9 +51,11 @@ class ReporteFinanciamientoController extends Controller
             'fecha_fin.required'    => 'El campo Fecha Fin es obligatorio.',
         ]);
 
+        $empresaId = Session::get('empresa')->COD_EMPR;
+        $usuarioId = Session::get('usuario')->id ?? null;
+
         try {
-            $empresaId = Session::get('empresa')->COD_EMPR;
-            Session::save();
+            session_write_close();
 
             $lista = $this->rf_lista_financiamiento(
                 (string) $request->input('fecha_inicio'),
@@ -72,8 +75,8 @@ class ReporteFinanciamientoController extends Controller
             ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $e) {
             Log::error('Error en actionAjaxListarReporteFinanciamiento', [
-                'empresa_id' => Session::get('empresa')->COD_EMPR ?? null,
-                'usuario_id' => Session::get('usuario')->id ?? null,
+                'empresa_id' => $empresaId,
+                'usuario_id' => $usuarioId,
                 'error'      => $e->getMessage(),
             ]);
 
@@ -185,68 +188,94 @@ class ReporteFinanciamientoController extends Controller
             'endDate.required'   => 'El campo Fecha Fin es obligatorio.',
         ]);
 
-        $empresaId = Session::get('empresa')->COD_EMPR;
-        Session::save();
+        $empresa = Session::get('empresa');
+        $empresaId = $empresa->COD_EMPR;
+        $nomEmpr = trim((string) ($empresa->NOM_EMPR ?? 'EMPRESA'));
+
+        session_write_close();
 
         $fechaInicio = (string) $request->input('startDate');
         $fechaFin = (string) $request->input('endDate');
+        $date = new DateTime($fechaFin);
+        $anoSel = (int) $date->format('Y');
+        $mesSel = (int) $date->format('m');
+
         $lista = $this->rf_lista_financiamiento($fechaInicio, $fechaFin, $empresaId);
 
+        // Precargar FIN_CONFIGURACION en una sola consulta
+        $configMap = [];
+        $configs = DB::table('FIN_CONFIGURACION')
+            ->where('COD_EMPRESA', '=', $empresaId)
+            ->where('COD_ESTADO', '=', 1)
+            ->get(['ID_DOCUMENTO', 'FECHA_PAGO']);
+        foreach ($configs as $cfg) {
+            $configMap[trim((string) $cfg->ID_DOCUMENTO)] = (string) ($cfg->FECHA_PAGO ?? '');
+        }
+
         $excluidos = ['001694491846', '420546'];
-        $filas = [];
+        $resultados = [];
+
         foreach ($lista as $item) {
             $nroPagare = trim((string) ($item['NRO_PAGARE'] ?? ''));
             if (in_array($nroPagare, $excluidos, true)) {
                 continue;
             }
-            $config = DB::table('FIN_CONFIGURACION')
-                ->where('ID_DOCUMENTO', '=', $nroPagare)
-                ->where('COD_EMPRESA', '=', $empresaId)
-                ->where('COD_ESTADO', '=', 1)
-                ->first();
-            $fechaPago = $config ? ($config->FECHA_PAGO ?? '') : '';
+
+            $fechaPago = $configMap[$nroPagare] ?? '';
             $tea = (float) ($item['CAN_TEA'] ?? 0);
             $capital = (float) ($item['CAN_MONTO_MN'] ?? 0);
             $dtea = ((1 + $tea / 100) ** (1 / 360) - 1) * 100;
-            $detalles = $this->rf_generar_detalles_pagare($item, $dtea, $capital, $empresaId);
+            $detalles = $this->rf_generar_detalles_pagare($item, $dtea, $capital, $empresaId, $fechaPago);
+            $sumaTotalParticipacion = array_sum(array_column($detalles, 'PARTICIPACION'));
 
-            foreach ($detalles as $det) {
-                $filas[] = [
-                    'BANCO'                   => $item['TXT_EMPR_BANCO'] ?? '',
-                    'NRO_DOCUMENTO'           => $nroPagare,
-                    'FEC_DESEMBOLSO'          => $item['FEC_DESEMBOLSO'] ?? '',
-                    'FEC_VENCIMIENTO'         => $item['FEC_VENCIMIENTO'] ?? '',
-                    'FEC_PAGO'                => $fechaPago,
-                    'CAPITAL'                 => $capital,
-                    'TEA'                     => $tea,
-                    'DTEA'                    => round($dtea, 5),
-                    'FECHA_TRANSCURRIDA'      => $det['FECHA_TRANSCURRIDA'],
-                    'FECHA_TRANSCURRIDA_PAGO' => $det['FECHA_TRANSCURRIDA_PAGO'],
-                    'DIAS_SEGUN_PERIODO'      => $det['DIAS_SEGUN_PERIODO'],
-                    'PARTICIPACION'           => $det['PARTICIPACION'],
-                ];
-            }
+            $resultados[] = [
+                'cabecera' => [
+                    'BANCO'           => $item['TXT_EMPR_BANCO'] ?? '',
+                    'NRO_DOCUMENTO'   => $item['NRO_PAGARE'] ?? '',
+                    'FEC_DESEMBOLSO'  => $item['FEC_DESEMBOLSO'] ?? '',
+                    'FEC_VENCIMIENTO' => $item['FEC_VENCIMIENTO'] ?? '',
+                    'FEC_PAGO'        => $fechaPago,
+                    'CAPITAL'         => $capital,
+                    'TEA'             => $item['CAN_TEA'] ?? 0,
+                    'DTEA'            => round($dtea, 5),
+                    'INTERESES'       => $sumaTotalParticipacion,
+                ],
+                'detalles' => $detalles,
+            ];
         }
 
-        $cols = [
-            ['BANCO', 'BANCO', 's'],
-            ['NRO DOCUMENTO', 'NRO_DOCUMENTO', 's'],
-            ['FECHA DESEMBOLSO', 'FEC_DESEMBOLSO', 's'],
-            ['FECHA VENCIMIENTO', 'FEC_VENCIMIENTO', 's'],
-            ['FECHA PAGO', 'FEC_PAGO', 's'],
-            ['CAPITAL', 'CAPITAL', 'n'],
-            ['TEA', 'TEA', 'n'],
-            ['DTEA', 'DTEA', 'n'],
-            ['FECHA TRANSCURRIDA', 'FECHA_TRANSCURRIDA', 's'],
-            ['FECHA FIN PERIODO', 'FECHA_TRANSCURRIDA_PAGO', 's'],
-            ['DIAS PERIODO', 'DIAS_SEGUN_PERIODO', 'n'],
-            ['INTERES DEVENGADO', 'PARTICIPACION', 'n'],
-        ];
+        // Hoja 1 (DISTRIBUCION): ordenado por BANCO y FEC_DESEMBOLSO
+        $resultadostop = $this->rf_ordenar_resultados($resultados);
 
-        $nombre = 'Financiamiento_' . date('Ymd_His') . '.xlsx';
-        $path = storage_path('reportesfinanciamiento/' . $nombre);
-        $this->gn_escribir_xlsx($cols, $filas, $path, 'FINANCIAMIENTO', 2);
+        // Hoja 2 (DETALLE): ordenado por FEC_DESEMBOLSO, BANCO y NRO_DOCUMENTO, filtrado por año de vencimiento y detalles <= periodo fin
+        usort($resultados, static function ($a, $b) {
+            $cmpFecha = strcmp((string) $a['cabecera']['FEC_DESEMBOLSO'], (string) $b['cabecera']['FEC_DESEMBOLSO']);
+            if ($cmpFecha !== 0) {
+                return $cmpFecha;
+            }
+            $cmpBanco = strcmp((string) $a['cabecera']['BANCO'], (string) $b['cabecera']['BANCO']);
+            if ($cmpBanco !== 0) {
+                return $cmpBanco;
+            }
+            return strcmp(trim((string) $a['cabecera']['NRO_DOCUMENTO']), trim((string) $b['cabecera']['NRO_DOCUMENTO']));
+        });
 
-        return response()->download($path, $nombre);
+        $resultadosDetalle = array_values(array_filter($resultados, static function ($r) use ($anoSel) {
+            return Carbon::parse($r['cabecera']['FEC_VENCIMIENTO'])->year >= $anoSel;
+        }));
+
+        foreach ($resultadosDetalle as &$r) {
+            $r['detalles'] = array_values(array_filter($r['detalles'], static function ($d) use ($anoSel, $mesSel) {
+                $fecha = Carbon::parse($d['FECHA_TRANSCURRIDA']);
+                return $fecha->year < $anoSel || ($fecha->year === $anoSel && $fecha->month <= $mesSel);
+            }));
+        }
+        unset($r);
+
+        $path = storage_path('app/temp/financiamiento_' . uniqid('', true) . '.xlsx');
+        $this->rf_escribir_xlsx_multi_hoja($resultadostop, $resultadosDetalle, $anoSel, $mesSel, $path);
+        $nombreArchivo = 'Financiamiento ' . $nomEmpr . '.xlsx';
+
+        return response()->download($path, $nombreArchivo)->deleteFileAfterSend(true);
     }
 }

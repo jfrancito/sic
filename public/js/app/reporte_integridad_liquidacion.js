@@ -142,9 +142,37 @@ $(function () {
         actualizarInfo();
     });
 
+    const mostrarAlertaError = (texto) => {
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                icon: 'error',
+                title: 'Atención',
+                text: texto,
+                confirmButtonText: 'Aceptar',
+                confirmButtonColor: '#1d3a6d',
+            });
+        } else {
+            alert(texto);
+        }
+    };
+
+    const validarFechas = () => {
+        const fechaInicio = ($('#startDate').val() || '').trim();
+        const fechaFin = ($('#endDate').val() || '').trim();
+
+        if (fechaInicio === '') {
+            mostrarAlertaError('Seleccione una fecha de inicio.');
+            return false;
+        }
+        if (fechaFin === '') {
+            mostrarAlertaError('Seleccione una fecha fin.');
+            return false;
+        }
+        return true;
+    };
+
     const consultarLista = (btn) => {
-        const $form = $('#formFiltroIntegridadLiq');
-        if (!sicValidarForm($form)) return;
+        if (!validarFechas()) return;
 
         sicAjaxPost('/ajax-lista-reporte-integridad-liquidacion', {
             _token: $('#token').val(),
@@ -166,8 +194,7 @@ $(function () {
     };
 
     const ejecutarProcesoAsientos = (btn, regenerar) => {
-        const $form = $('#formFiltroIntegridadLiq');
-        if (!sicValidarForm($form)) return;
+        if (!validarFechas()) return;
 
         const fechaInicio = $('#startDate').val();
         const fechaFin = $('#endDate').val();
@@ -175,22 +202,26 @@ $(function () {
         const config = regenerar
             ? {
                 title: 'Regenerar Todos los Asientos',
-                text: `¡ATENCIÓN! ¿Está seguro de REGENERAR TODOS los asientos de liquidaciones entre ${fechaInicio} y ${fechaFin}? Esta acción inactivará los asientos previos existentes en este rango y los volverá a crear con las nuevas reglas contables (anticipos, deducciones y estándar).`,
-                confirmText: 'Sí, regenerar todos',
+                icon: 'warning',
+                confirmMsg: `¡ATENCIÓN! ¿Está seguro de REGENERAR TODOS los asientos de liquidaciones entre ${fechaInicio} y ${fechaFin}?\n\nEsta acción inactivará los asientos previos existentes en este rango y los volverá a crear con las nuevas reglas contables (anticipos, deducciones y estándar).`,
+                confirmText: 'Aceptar',
                 mensajeCarga: 'Regenerando todos los asientos de liquidación...',
+                fallbackSuccess: 'Regeneración completada exitosamente.',
+                fallbackError: 'Error al regenerar liquidaciones.',
+                serverError: 'Ocurrió un error en el servidor al regenerar los asientos.',
             }
             : {
                 title: 'Generar Asientos Faltantes',
-                text: `¿Está seguro de generar los asientos contables de todas las liquidaciones faltantes entre ${fechaInicio} y ${fechaFin}? Se procesarán automáticamente anticipos, deducciones y liquidaciones estándar.`,
-                confirmText: 'Sí, generar faltantes',
+                icon: 'question',
+                confirmMsg: `¿Está seguro de generar los asientos contables de todas las liquidaciones faltantes entre ${fechaInicio} y ${fechaFin}?\n\nSe procesarán automáticamente anticipos, deducciones y liquidaciones estándar.`,
+                confirmText: 'Aceptar',
                 mensajeCarga: 'Generando asientos faltantes de liquidación...',
+                fallbackSuccess: 'Proceso completado.',
+                fallbackError: 'Error al procesar liquidaciones.',
+                serverError: 'Ocurrió un error en el servidor al generar los asientos.',
             };
 
-        sicConfirmar({
-            title: config.title,
-            text: config.text,
-            confirmText: config.confirmText,
-        }, function () {
+        const ejecutarAjax = () => {
             sicAjaxPost('/ajax-generar-asientos-masivo-liquidacion', {
                 _token: $('#token').val(),
                 idopcion: $('#idopcion').val(),
@@ -201,28 +232,65 @@ $(function () {
                 mensaje: config.mensajeCarga,
                 btn: btn,
                 onSuccess: function (r) {
-                    const res = r.resultado || {};
-                    const detalle =
-                        `Liquidaciones Procesadas: ${res.total_procesados ?? 0}\n` +
-                        `- Anticipos: ${res.total_anticipos ?? 0}\n` +
-                        `- Deducciones: ${res.total_deducciones ?? 0}\n` +
-                        `- Estándar: ${res.total_estandar ?? 0}\n` +
-                        `Total Asientos Creados: ${res.total_asientos_creados ?? 0}`;
+                    const data = r.resultado || r || {};
+                    if (data.status === 'SUCCESS') {
+                        const encabezado = data.mensaje || config.fallbackSuccess;
+                        const detalle =
+                            `Liquidaciones Procesadas: ${data.total_procesados || 0}\n` +
+                            `- Anticipos: ${data.total_anticipos || 0}\n` +
+                            `- Deducciones: ${data.total_deducciones || 0}\n` +
+                            `- Estándar: ${data.total_estandar || 0}\n` +
+                            `Total Asientos Creados: ${data.total_asientos_creados || 0}`;
 
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            icon: 'success',
-                            title: r.message || 'Proceso completado',
-                            html: `<pre class="text-start mb-0 small" style="white-space:pre-wrap;">${detalle}</pre>`,
-                            confirmButtonText: 'Aceptar',
-                        });
+                        if (typeof Swal !== 'undefined') {
+                            Swal.fire({
+                                icon: 'success',
+                                title: encabezado,
+                                html: `<pre class="text-start mb-0 small" style="white-space:pre-wrap;">${detalle}</pre>`,
+                                confirmButtonText: 'Aceptar',
+                                confirmButtonColor: '#1d3a6d',
+                            });
+                        } else {
+                            alert(encabezado + '\n\n' + detalle);
+                        }
+                        consultarLista(null);
                     } else {
-                        sicToast(r.message || 'Asientos procesados correctamente.', 'success');
+                        mostrarAlertaError(data.error_message || config.fallbackError);
                     }
-                    consultarLista(null);
+                },
+                onError: function (xhr) {
+                    if (xhr && (xhr.status === 401 || xhr.status === 419)) {
+                        window.sicErrorAjax(xhr);
+                        return;
+                    }
+                    if (xhr && xhr.status === 403 && xhr.responseJSON && xhr.responseJSON.message) {
+                        mostrarAlertaError(xhr.responseJSON.message);
+                        return;
+                    }
+                    mostrarAlertaError(config.serverError);
                 },
             });
-        });
+        };
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: config.title,
+                html: config.confirmMsg.replace(/\n/g, '<br>'),
+                icon: config.icon,
+                showCancelButton: true,
+                reverseButtons: true,
+                confirmButtonText: config.confirmText,
+                cancelButtonText: 'Cancelar',
+                confirmButtonColor: '#1d3a6d',
+                cancelButtonColor: '#64748b',
+            }).then(function (result) {
+                if (result.isConfirmed) {
+                    ejecutarAjax();
+                }
+            });
+        } else if (window.confirm(config.confirmMsg)) {
+            ejecutarAjax();
+        }
     };
 
     $('#btnBuscarIntegridadLiq').on('click', function () {
@@ -238,9 +306,8 @@ $(function () {
     });
 
     $('#btnDescargarExcelIl').on('click', function () {
-        const $form = $('#formFiltroIntegridadLiq');
-        if (!sicValidarForm($form)) return;
-        $form.trigger('submit');
+        if (!validarFechas()) return;
+        $('#formFiltroIntegridadLiq').trigger('submit');
         sicToast('Generando Excel, la descarga iniciará en unos segundos...', 'info');
     });
 });
