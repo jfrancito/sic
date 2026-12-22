@@ -90,11 +90,14 @@
                                         </a>
                                     </li>
                                     <li>
-                                        <a class="dropdown-item d-flex align-items-center text-body"
-                                            href="{{ url('cerrarsession') }}">
-                                            <i class="material-symbols-outlined">logout</i>
-                                            <span class="ms-2">Salir</span>
-                                        </a>
+                                        <form method="POST" action="{{ url('cerrarsession') }}" class="m-0">
+                                            @csrf
+                                            <button type="submit"
+                                                class="dropdown-item d-flex align-items-center text-body w-100 text-start border-0 bg-transparent">
+                                                <i class="material-symbols-outlined">logout</i>
+                                                <span class="ms-2">Salir</span>
+                                            </button>
+                                        </form>
                                     </li>
                                 </ul>
                             </div>

@@ -739,6 +739,45 @@
 		}, 100);
 	};
 
+	// ✅ Keep-Alive silencioso de sesión y sincronización de token CSRF (cada 15 min o al volver a la pestaña)
+	if (window.jQuery && document.getElementById('token')) {
+		var _sicLastKeepAlive = Date.now();
+		var _sicKeepAliveIntervalMs = 15 * 60 * 1000;
+		var _sicKeepAliveTimer = null;
+
+		var _sicEnviarKeepAlive = function () {
+			_sicLastKeepAlive = Date.now();
+			var url = (window.baseUrl || '').replace(/\/$/, '') + '/keep-alive';
+			$.ajax({
+				url: url,
+				method: 'GET',
+				dataType: 'json',
+				cache: false
+			}).done(function (res) {
+				if (res && res.csrf) {
+					$('meta[name="csrf-token"]').attr('content', res.csrf);
+					$('#token').val(res.csrf);
+					$('input[name="_token"]').val(res.csrf);
+				}
+			}).fail(function (xhr) {
+				if (xhr && (xhr.status === 401 || xhr.status === 419)) {
+					if (_sicKeepAliveTimer) {
+						clearInterval(_sicKeepAliveTimer);
+						_sicKeepAliveTimer = null;
+					}
+				}
+			});
+		};
+
+		_sicKeepAliveTimer = setInterval(_sicEnviarKeepAlive, _sicKeepAliveIntervalMs);
+
+		document.addEventListener('visibilitychange', function () {
+			if (document.visibilityState === 'visible' && (Date.now() - _sicLastKeepAlive) > (10 * 60 * 1000)) {
+				_sicEnviarKeepAlive();
+			}
+		});
+	}
+
 })();
 
 document.addEventListener("DOMContentLoaded", function () {
