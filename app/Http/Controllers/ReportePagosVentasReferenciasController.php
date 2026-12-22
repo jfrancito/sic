@@ -94,10 +94,10 @@ class ReportePagosVentasReferenciasController extends Controller
             $empresaId
         );
 
-        $nombre = 'Reporte_Pagos_Ventas_Referencias_' . date('Ymd_His') . '.xlsx';
+        $nombre = 'Reporte_Pagos_Ventas_Referencias_' . now('America/Lima')->format('Ymd_His') . '.xlsx';
         $path = storage_path('reportespagos/' . $nombre);
-        $this->gn_escribir_xlsx($this->rpvr_columnas_excel(), $lista, $path, 'Pagos Ventas Referencias', 2);
+        $this->rpvr_escribir_xlsx($lista, $path);
 
-        return response()->download($path, $nombre);
+        return response()->download($path, $nombre)->deleteFileAfterSend(true);
     }
 }

@@ -78,7 +78,7 @@
                                 col="5"
                                 name="cuenta_contable_id"
                                 id="cuenta_contable_id"
-                                label="Cuenta Inicio"
+                                label="Cuenta Contable Inicio"
                                 icon="ri-book-open-line"
                                 :options="$combo_cuenta"
                                 :value="''"
@@ -88,7 +88,7 @@
                                 col="5"
                                 name="cuenta_contable_fin_id"
                                 id="cuenta_contable_fin_id"
-                                label="Cuenta Fin"
+                                label="Cuenta Contable Fin"
                                 icon="ri-book-2-line"
                                 :options="$combo_cuenta"
                                 :value="''"
@@ -116,7 +116,7 @@
                         </div>
                     </div>
 
-                    <div id="tablaAnalisisGastos" class="sic-tabulator" data-datos="[]"></div>
+                    <div id="tablaAnalisisGastos" class="sic-tabulator ag-tabla-totales" data-datos="[]"></div>
                     <div id="agTableInfo" class="text-secondary small mt-2">Mostrando registros del 0 al 0 de un total de 0 registros</div>
                 </div>
             </div>
