@@ -366,22 +366,29 @@ class CompensacionCuentaController extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '-1');
 
-        $empresaId = Session::get('empresa')->COD_EMPR;
-        Session::save();
+        $empresa = Session::get('empresa');
+        $empresaId = $empresa->COD_EMPR;
+        $nomEmpr = trim((string) ($empresa->NOM_EMPR ?? ''));
+        session_write_close();
+
+        $fecIni = (string) $request->input('fecha_inicio', date('Y-m-01'));
+        $fecFin = (string) $request->input('fecha_fin', date('Y-m-d'));
+        $tipoCompensacion = (string) $request->input('tipo_compensacion', 'TODOS');
+        $estadoAsiento = (string) $request->input('estado_asiento', 'TODOS');
 
         $lista = $this->cc_listar_contables(
             $empresaId,
-            (string) $request->input('fecha_inicio', date('Y-m-01')),
-            (string) $request->input('fecha_fin', date('Y-m-d')),
-            (string) $request->input('tipo_compensacion', 'TODOS'),
-            (string) $request->input('estado_asiento', 'TODOS'),
+            $fecIni,
+            $fecFin,
+            $tipoCompensacion,
+            $estadoAsiento,
             'DETALLE'
         );
 
-        $nombre = 'Compensaciones_Contables_' . date('Ymd_His') . '.xlsx';
-        $path = storage_path('reportescompensacion/' . $nombre);
-        $this->gn_escribir_xlsx($this->cc_columnas_contables_excel(), $lista, $path, 'Compensaciones Contables', 2);
+        $nombre = 'Compensaciones_Contables_' . str_replace('-', '', $fecIni) . '_' . str_replace('-', '', $fecFin) . '.xlsx';
+        $path = storage_path('reportescompensacion/tmp_' . uniqid('', true) . '_' . $nombre);
+        $this->cc_escribir_xlsx_contables($lista, $nomEmpr, $fecIni, $fecFin, $tipoCompensacion, $estadoAsiento, $path);
 
-        return response()->download($path, $nombre);
+        return response()->download($path, $nombre)->deleteFileAfterSend(true);
     }
 }

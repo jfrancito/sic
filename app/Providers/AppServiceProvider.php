@@ -2,12 +2,10 @@
 
 namespace App\Providers;
 
-use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Schema;
-use Illuminate\Support\Facades\DB;
-use Validator;
-use View;
 use Illuminate\Support\Facades\Blade;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\ServiceProvider;
+use View;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -27,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
         //
         Schema::defaultStringLength(191);
         View::share('carpeta', '/sic');
-        View::share('version', '01.81');
+        View::share('version', '01.90');
         View::share('vapp', '2026.05.2026');
         Blade::componentNamespace('App\\View\\Components\\Form', 'form');
     }

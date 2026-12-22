@@ -299,6 +299,12 @@ $(function () {
         });
     };
 
+    const sincronizarCheckboxesVisibles = () => {
+        $root.find('.check-compensacion-item').each(function () {
+            $(this).prop('checked', seleccionados.has($(this).val()));
+        });
+    };
+
     tablaCont = sicCrearTabla(document.getElementById('tablaCompContable'), {
         data: [],
         columns: columnasContables,
@@ -307,17 +313,24 @@ $(function () {
         paginationSizeSelector: false,
         rowFormatter: function (row) {
             const d = row.getData();
+            const el = row.getElement();
             if (d.ESTADO_ASIENTO_WEB === 'PENDIENTE' || d.ESTADO_ASIENTO_WEB === 'OBSERVADO') {
-                row.getElement().classList.add('sic-row-observada');
+                el.classList.add('sic-row-observada');
+            }
+            const chk = el.querySelector('.check-compensacion-item');
+            if (chk) {
+                chk.checked = seleccionados.has(d.COD_ASIENTO_ORIGEN || '');
             }
         },
         onDblClick: (d) => abrirDetalle(d && (d.COD_ASIENTO_ORIGEN || d.COD_ASIENTO)),
     });
 
     if (tablaCont) {
-        tablaCont.on('dataLoaded', () => setTimeout(actualizarInfoCont, 0));
-        tablaCont.on('dataFiltered', () => setTimeout(actualizarInfoCont, 0));
-        tablaCont.on('pageLoaded', () => setTimeout(actualizarInfoCont, 0));
+        tablaCont.on('dataLoaded', () => setTimeout(() => { actualizarInfoCont(); sincronizarCheckboxesVisibles(); }, 0));
+        tablaCont.on('dataFiltered', () => setTimeout(() => { actualizarInfoCont(); sincronizarCheckboxesVisibles(); }, 0));
+        tablaCont.on('dataSorted', () => setTimeout(sincronizarCheckboxesVisibles, 0));
+        tablaCont.on('pageLoaded', () => setTimeout(() => { actualizarInfoCont(); sincronizarCheckboxesVisibles(); }, 0));
+        tablaCont.on('renderComplete', () => setTimeout(sincronizarCheckboxesVisibles, 0));
     }
     actualizarInfoCont();
 
@@ -438,18 +451,43 @@ $(function () {
         const tipo = $(this).data('tipo');
         const docDebe = $(this).data('debe');
         const docHaber = $(this).data('haber');
-        const txtEstado = $(this).data('estado-txt');
 
-        let html = '';
+        let cuerpoHtml = '';
         if (tipo === 'ANTICIPO_CLIENTE') {
-            html = `La compensación operativa <strong>${esc(nro)}</strong> (${esc(cod)}) tiene amortizado el anticipo contra un <strong>Documento Interno de Venta (${esc(docHaber)})</strong> que aún no cuenta con Factura o Boleta formal emitida.`;
+            cuerpoHtml = `La compensación operativa <strong>${esc(nro)}</strong> (${esc(cod)}) tiene amortizado el anticipo contra un <strong>Documento Interno de Venta (${esc(docHaber)})</strong> que <strong>aún no cuenta con Factura o Boleta formal emitida</strong> (o el comprobante formal ya fue amortizado).
+                <div class="sic-obs-criterio-box">
+                    <strong>Criterio Contable y Tributario:</strong><br>
+                    No se genera asiento contable de compensación porque las cuentas <code>1212 / 1221 / 1312 / 1321</code> exigen un <strong>Comprobante de Pago Formal Electrónico</strong> (Factura / Boleta electrónica con estado válido en SUNAT).<br><br>
+                    Una vez que el área de Ventas emita la Factura/Boleta definitiva vinculada a la Orden de Venta, el sistema detectará el saldo y generará el asiento contable correspondiente.
+                </div>`;
+        } else if (tipo === 'VALE_RENDICION') {
+            cuerpoHtml = `La rendición de vale <strong>${esc(nro)}</strong> (${esc(cod)}) no cuenta con asientos de provisión de gasto registrados en el Libro Diario WEB.
+                <div class="sic-obs-criterio-box">
+                    <strong>Criterio Contable:</strong><br>
+                    No se genera asiento de compensación porque la rendición del vale (cuenta <code>141301</code>) se compensa contra los pasivos de las provisiones de gasto contabilizadas (cuentas <code>4212 / 4312 / 4699</code>).<br><br>
+                    Una vez que se registren y confirmen los comprobantes de gasto de la liquidación en el módulo contable WEB, el sistema podrá generar automáticamente la compensación del vale.
+                </div>`;
         } else {
-            html = `La compensación operativa <strong>${esc(nro)}</strong> (${esc(cod)}) involucra un documento interno u observado.<br><br>`
-                + `<strong>Debe:</strong> ${esc(docDebe)}<br><strong>Haber:</strong> ${esc(docHaber)}<br>`
-                + (txtEstado ? `<br><span class="text-warning-emphasis">${esc(txtEstado)}</span>` : '');
+            cuerpoHtml = `La compensación operativa <strong>${esc(nro)}</strong> (${esc(cod)}) tiene amortizado el anticipo contra un <strong>Documento Interno provisional (${esc(docDebe)})</strong>.
+                <div class="sic-obs-criterio-box">
+                    <strong>Criterio Contable y Tributario:</strong><br>
+                    No se genera asiento contable de compensación porque las cuentas <code>4212 / 4221 / 4312 / 4321</code> exigen un <strong>Comprobante de Pago Formal</strong> (Factura, Boleta, Recibo por Honorarios, etc.).<br><br>
+                    Una vez que el área de Compras registre el comprobante formal definitivo que canjea al documento interno, el sistema generará el asiento contable correspondiente.
+                </div>`;
         }
+
         if (typeof Swal !== 'undefined') {
-            Swal.fire({ icon: 'warning', title: 'Compensación Observada (Sin Asiento)', html: html, confirmButtonText: 'Entendido' });
+            Swal.fire({
+                title: '<i class="ri-error-warning-fill text-warning me-1"></i> Compensación sin Asiento Contable (Observada)',
+                html: cuerpoHtml,
+                confirmButtonText: 'OK',
+                buttonsStyling: false,
+                width: 440,
+                customClass: {
+                    popup: 'sic-swal-comp-warning',
+                    confirmButton: 'sic-swal-btn-ok',
+                },
+            });
         } else {
             sicToast('Compensación observada: requiere comprobante formal.', 'warning');
         }
@@ -457,11 +495,8 @@ $(function () {
 
     const generarIndividual = (cod, nro, btn) => {
         if (!cod) return;
-        sicConfirmar({
-            title: 'Generar / Regenerar Asiento WEB',
-            text: `¿Desea generar o regenerar el asiento contable WEB para la compensación ${nro || cod}?`,
-            confirmText: 'Sí, generar',
-        }, function () {
+
+        const ejecutarGeneracion = () => {
             sicAjaxPost('/ajax-generar-asiento-compensacion-individual', {
                 _token: $('#token').val(),
                 idopcion: $('#idopcion').val(),
@@ -478,7 +513,35 @@ $(function () {
                     buscarContables(null);
                 },
             });
-        });
+        };
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '<i class="ri-play-circle-line text-warning me-1"></i> Confirmar Generación de Asiento Contable',
+                html: `¿Desea generar el asiento contable en <strong>WEB.asientos</strong> para la compensación <strong>${esc(nro || cod)}</strong> (${esc(cod)})?<br><br>
+                    <small class="text-muted">Se creará un asiento de tipo DIARIO y sus movimientos con las cuentas contables validadas.</small>`,
+                showCancelButton: true,
+                confirmButtonText: '<i class="ri-check-line me-1"></i> SÍ, GENERAR ASIENTO',
+                cancelButtonText: 'CANCELAR',
+                buttonsStyling: false,
+                width: 450,
+                customClass: {
+                    popup: 'sic-swal-comp-warning sic-swal-comp-gen-left',
+                    confirmButton: 'sic-swal-btn-warn-confirm',
+                    cancelButton: 'sic-swal-btn-ok',
+                },
+            }).then(function (res) {
+                if (res.isConfirmed) {
+                    ejecutarGeneracion();
+                }
+            });
+        } else {
+            sicConfirmar({
+                title: 'Confirmar Generación de Asiento Contable',
+                text: `¿Desea generar el asiento contable en WEB.asientos para la compensación ${nro || cod} (${cod})?`,
+                confirmText: 'Sí, Generar Asiento',
+            }, ejecutarGeneracion);
+        }
     };
 
     $root.on('click', '.btn-generar-ind-comp', function (e) {
@@ -564,13 +627,21 @@ $(function () {
 
     $('#btnGenerarSeleccionados').on('click', function () {
         const lista = Array.from(seleccionados);
-        if (!lista.length) return;
+        if (!lista.length) {
+            if (typeof Swal !== 'undefined') {
+                Swal.fire({
+                    title: '<i class="ri-error-warning-fill text-warning me-1"></i> Atención',
+                    html: 'Por favor seleccione al menos una compensación de la lista.',
+                    confirmButtonText: 'OK',
+                    buttonsStyling: false,
+                    width: 420,
+                    customClass: { popup: 'sic-swal-comp-warning', confirmButton: 'sic-swal-btn-ok' },
+                });
+            }
+            return;
+        }
         const btn = this;
-        sicConfirmar({
-            title: 'Generar Asientos Seleccionados',
-            text: `¿Desea generar / regenerar los ${lista.length} asientos contables seleccionados?`,
-            confirmText: 'Sí, generar seleccionados',
-        }, function () {
+        const ejecutarLote = () => {
             sicAjaxPost('/ajax-generar-asientos-compensacion-lote', {
                 _token: $('#token').val(),
                 idopcion: $('#idopcion').val(),
@@ -579,40 +650,91 @@ $(function () {
                 fecha_fin: $('#cc_fecha_fin').val(),
                 tipo_compensacion: $('#tipo_compensacion').val(),
             }, {
-                mensaje: 'Generando asientos seleccionados...',
+                mensaje: 'Generando asientos en lote. Por favor espere...',
                 btn: btn,
                 onSuccess: function (r) {
-                    sicToast(r.message || 'Proceso completado.', 'success');
+                    sicToast(r.message || 'Lote finalizado correctamente.', 'success');
                     buscarContables(null);
                 },
             });
-        });
+        };
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '<i class="ri-flashlight-fill text-warning me-1"></i> Confirmar Generación en Lote',
+                html: `¿Está seguro de generar los asientos contables para las <strong>${lista.length}</strong> compensaciones seleccionadas?<br><br>
+                    <small class="text-muted">Se crearán las partidas contables en WEB.asientos para cada compensación seleccionada.</small>`,
+                showCancelButton: true,
+                confirmButtonText: `<i class="ri-check-line me-1"></i> PROCESAR ${lista.length} ASIENTOS`,
+                cancelButtonText: 'CANCELAR',
+                buttonsStyling: false,
+                width: 460,
+                customClass: {
+                    popup: 'sic-swal-comp-warning sic-swal-comp-gen-left',
+                    confirmButton: 'sic-swal-btn-warn-confirm',
+                    cancelButton: 'sic-swal-btn-ok',
+                },
+            }).then(function (res) {
+                if (res.isConfirmed) ejecutarLote();
+            });
+        } else {
+            sicConfirmar({
+                title: 'Confirmar Generación en Lote',
+                text: `¿Está seguro de generar los asientos contables para las ${lista.length} compensaciones seleccionadas?`,
+                confirmText: `Procesar ${lista.length} Asientos`,
+            }, ejecutarLote);
+        }
     });
 
     $('#btnGenerarTodasPendientes').on('click', function () {
         if (!sicValidarForm($('#formCompContable'))) return;
         const btn = this;
-        sicConfirmar({
-            title: 'Generar Todas las Pendientes',
-            text: '¿Desea generar todos los asientos contables de compensación pendientes para el período filtrado?',
-            confirmText: 'Sí, generar todas',
-        }, function () {
+        const fecIni = $('#cc_fecha_inicio').val();
+        const fecFin = $('#cc_fecha_fin').val();
+
+        const ejecutarTodas = () => {
             sicAjaxPost('/ajax-generar-asientos-compensacion-lote', {
                 _token: $('#token').val(),
                 idopcion: $('#idopcion').val(),
                 asientos: 'TODOS_PENDIENTES',
-                fecha_inicio: $('#cc_fecha_inicio').val(),
-                fecha_fin: $('#cc_fecha_fin').val(),
+                fecha_inicio: fecIni,
+                fecha_fin: fecFin,
                 tipo_compensacion: $('#tipo_compensacion').val(),
             }, {
-                mensaje: 'Generando todas las compensaciones pendientes...',
+                mensaje: 'Procesando todas las compensaciones pendientes...',
                 btn: btn,
                 onSuccess: function (r) {
                     sicToast(r.message || 'Proceso completado.', 'success');
                     buscarContables(null);
                 },
             });
-        });
+        };
+
+        if (typeof Swal !== 'undefined') {
+            Swal.fire({
+                title: '<i class="ri-flashlight-fill text-danger me-1"></i> Generar Todas las Compensaciones Pendientes',
+                html: `¿Desea generar automáticamente los asientos contables de <strong>TODAS</strong> las compensaciones pendientes del período filtrado (${esc(fecIni)} al ${esc(fecFin)})?<br><br>
+                    <small class="text-muted">El proceso auditará e insertará los asientos contables de forma segura.</small>`,
+                showCancelButton: true,
+                confirmButtonText: '<i class="ri-check-line me-1"></i> SÍ, GENERAR TODAS',
+                cancelButtonText: 'CANCELAR',
+                buttonsStyling: false,
+                width: 470,
+                customClass: {
+                    popup: 'sic-swal-comp-danger sic-swal-comp-gen-left',
+                    confirmButton: 'sic-swal-btn-danger-confirm',
+                    cancelButton: 'sic-swal-btn-ok',
+                },
+            }).then(function (res) {
+                if (res.isConfirmed) ejecutarTodas();
+            });
+        } else {
+            sicConfirmar({
+                title: 'Generar Todas las Compensaciones Pendientes',
+                text: `¿Desea generar automáticamente los asientos contables de TODAS las compensaciones pendientes del período filtrado (${fecIni} al ${fecFin})?`,
+                confirmText: 'Sí, Generar Todas',
+            }, ejecutarTodas);
+        }
     });
 
     $('#btnBuscarCompOp').on('click', function () {

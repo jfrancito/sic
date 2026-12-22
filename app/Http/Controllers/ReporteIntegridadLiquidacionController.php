@@ -94,9 +94,9 @@ class ReporteIntegridadLiquidacionController extends Controller
             $empresaId
         );
 
-        $nombre = 'ReporteIntegridadLiquidacion_' . date('Ymd_His') . '.xlsx';
+        $nombre = 'ReporteIntegridadLiquidacion.xlsx';
         $path = storage_path('reportesintegridad/compras/' . $nombre);
-        $this->gn_escribir_xlsx($this->ril_columnas_excel(), $lista, $path, 'Integridad Liquidación', 6);
+        $this->ril_escribir_xlsx($lista, $path);
 
         return response()->download($path, $nombre);
     }
@@ -112,6 +112,7 @@ class ReporteIntegridadLiquidacionController extends Controller
             if ($validar !== 'true') {
                 return response()->json([
                     'success' => false,
+                    'status'  => 'ERROR',
                     'message' => 'No tiene permisos para generar asientos masivos.',
                 ], 403);
             }
@@ -121,8 +122,8 @@ class ReporteIntegridadLiquidacionController extends Controller
             'fecha_inicio' => 'required|date',
             'fecha_fin'    => 'required|date',
         ], [
-            'fecha_inicio.required' => 'El campo Fecha Inicio es obligatorio.',
-            'fecha_fin.required'    => 'El campo Fecha Fin es obligatorio.',
+            'fecha_inicio.required' => 'Seleccione una fecha de inicio.',
+            'fecha_fin.required'    => 'Seleccione una fecha fin.',
         ]);
 
         try {
@@ -138,10 +139,12 @@ class ReporteIntegridadLiquidacionController extends Controller
                 $regenerar
             );
 
+            $esExito = ($resultado['status'] ?? 'SUCCESS') === 'SUCCESS';
+
             return response()->json([
-                'success'   => true,
+                'success'   => $esExito,
                 'resultado' => $resultado,
-                'message'   => $resultado['mensaje'] ?? 'Proceso masivo ejecutado correctamente.',
+                'message'   => $resultado['mensaje'] ?? ($resultado['error_message'] ?? 'Proceso ejecutado sin resultados.'),
             ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $e) {
             Log::error('Error en actionAjaxGenerarAsientosLiquidacionMasivo', [
@@ -150,7 +153,12 @@ class ReporteIntegridadLiquidacionController extends Controller
                 'error'      => $e->getMessage(),
             ]);
 
-            return $this->gn_error_respuesta($e, 'Error al generar asientos de liquidación masivo.');
+            return response()->json([
+                'success'       => false,
+                'status'        => 'ERROR',
+                'error_message' => $e->getMessage(),
+                'message'       => $e->getMessage(),
+            ], 500, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         }
     }
 }

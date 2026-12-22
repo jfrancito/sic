@@ -6,20 +6,57 @@ $(function () {
 
     let tabla = null;
 
-    const buildCols = (rawCols) => (rawCols || []).map(function (c) {
-        if (c[2] === 'n') {
-            return {
-                title: c[0],
-                field: c[1],
+    const moneyFmt = (val) => {
+        const n = Number(val || 0);
+        return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    };
+
+    const buildCols = (periodos, footer) => {
+        const footerLabel = footer && footer.NOM_CUENTA ? String(footer.NOM_CUENTA) : 'TOTAL GENERAL';
+        const cols = [
+            {
+                title: 'CUENTA',
+                field: 'NRO_CUENTA',
+                minWidth: 130,
+                bottomCalc: footer ? () => '' : undefined,
+            },
+            {
+                title: 'GLOSA',
+                field: 'NOM_CUENTA',
+                minWidth: 280,
+                bottomCalc: footer ? () => footerLabel : undefined,
+            },
+        ];
+
+        (periodos || []).forEach(function (p) {
+            const key = String(p);
+            cols.push({
+                title: key,
+                field: key,
                 hozAlign: 'right',
                 cssClass: 'sic-num',
-                minWidth: 140,
+                minWidth: 135,
                 formatter: 'money',
                 formatterParams: { decimal: '.', thousand: ',', precision: 2 },
-            };
-        }
-        return { title: c[0], field: c[1], minWidth: c[1] === 'NOM_CUENTA' ? 260 : 130 };
-    });
+                bottomCalc: footer ? () => Number(footer[key] || 0) : undefined,
+                bottomCalcFormatter: footer ? (cell) => moneyFmt(cell.getValue()) : undefined,
+            });
+        });
+
+        cols.push({
+            title: 'TOTAL',
+            field: 'TOTAL',
+            hozAlign: 'right',
+            cssClass: 'sic-num',
+            minWidth: 145,
+            formatter: 'money',
+            formatterParams: { decimal: '.', thousand: ',', precision: 2 },
+            bottomCalc: footer ? () => Number(footer.TOTAL || 0) : undefined,
+            bottomCalcFormatter: footer ? (cell) => moneyFmt(cell.getValue()) : undefined,
+        });
+
+        return cols;
+    };
 
     const actualizarInfo = () => {
         if (!tabla) return;
@@ -37,30 +74,33 @@ $(function () {
         $('#agTableInfo').text(texto);
     };
 
-    const initTabla = (cols, data) => {
+    const initTabla = (periodos, data, footer) => {
         const el = document.getElementById('tablaAnalisisGastos');
         if (!el) return;
         if (tabla) {
             tabla.destroy();
             tabla = null;
         }
+        const cols = buildCols(periodos, footer);
         tabla = sicCrearTabla(el, {
             data: data,
-            columns: cols.length ? cols : [
-                { title: 'CUENTA', field: 'NRO_CUENTA', minWidth: 130 },
-                { title: 'GLOSA', field: 'NOM_CUENTA', minWidth: 260 },
-                { title: 'TOTAL', field: 'TOTAL', hozAlign: 'right', minWidth: 140 },
-            ],
-            layout: 'fitData',
+            columns: cols,
+            layout: (periodos || []).length <= 4 ? 'fitColumns' : 'fitData',
             renderHorizontal: 'virtual',
             paginationSize: Number($('#agPageSize').val()) || 100,
             paginationSizeSelector: false,
             rowFormatter: function (row) {
                 const d = row.getData();
+                const rowEl = row.getElement();
+                if (!d || !rowEl) return;
                 if (d.ORDEN_AL === 'A') {
-                    row.getElement().classList.add('sic-nivel-1');
-                } else if (d.ORDEN_AL === 'B' || d.ORDEN_AL === 'C') {
-                    row.getElement().classList.add('sic-nivel-2');
+                    rowEl.classList.add('ag-nivel-a');
+                } else if (d.ORDEN_AL === 'B') {
+                    rowEl.classList.add('ag-nivel-b');
+                } else if (d.ORDEN_AL === 'C') {
+                    rowEl.classList.add('ag-nivel-c');
+                } else if (d.ORDEN_AL === 'D') {
+                    rowEl.classList.add('ag-nivel-d');
                 }
             },
         });
@@ -69,7 +109,7 @@ $(function () {
         tabla.on('pageLoaded', function () { setTimeout(actualizarInfo, 0); });
     };
 
-    initTabla([], []);
+    initTabla([], [], null);
     actualizarInfo();
 
     const aplicarFiltro = () => {
@@ -94,8 +134,48 @@ $(function () {
         actualizarInfo();
     });
 
+    const validarRangos = () => {
+        const $form = $('#formFiltroAnalisisGastos');
+        if (!sicValidarForm($form)) return false;
+
+        const cuentaIniText = ($('#cuenta_contable_id option:selected').text() || '').trim();
+        const cuentaFinText = ($('#cuenta_contable_fin_id option:selected').text() || '').trim();
+        const numIni = parseInt(cuentaIniText.split(/\s+/)[0], 10);
+        const numFin = parseInt(cuentaFinText.split(/\s+/)[0], 10);
+
+        if (!isNaN(numIni) && !isNaN(numFin) && numIni > numFin) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Validación de cuentas',
+                text: 'La cuenta de inicio debe ser menor a la cuenta de fin.',
+            });
+            return false;
+        }
+
+        const periodoIniText = ($('#periodo_inicio_id option:selected').text() || '').trim();
+        const periodoFinText = ($('#periodo_fin_id option:selected').text() || '').trim();
+        const mIni = periodoIniText.match(/\((\d+)\)/);
+        const mFin = periodoFinText.match(/\((\d+)\)/);
+        if (mIni && mFin && parseInt(mIni[1], 10) > parseInt(mFin[1], 10)) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Validación de periodos',
+                text: 'El periodo inicio debe ser menor al periodo fin.',
+            });
+            return false;
+        }
+
+        return true;
+    };
+
     const cargarCuentas = (nivel, anio) => {
-        if (!nivel) return;
+        if (!nivel) {
+            ['#cuenta_contable_id', '#cuenta_contable_fin_id'].forEach(function (sel) {
+                const $c = $(sel);
+                $c.empty().append(new Option('Seleccione cuenta contable', '', true, true)).trigger('change');
+            });
+            return;
+        }
         sicAjaxPost('/ajax-combo-cuentacontable-xnivel-gastos', {
             _token: $('#token').val(),
             nivel: nivel,
@@ -103,14 +183,20 @@ $(function () {
         }, {
             mensaje: 'Cargando cuentas contables...',
             onSuccess: function (r) {
-                const opciones = r.options || {};
+                const opciones = r.options || [];
                 ['#cuenta_contable_id', '#cuenta_contable_fin_id'].forEach(function (sel) {
                     const $c = $(sel);
                     $c.empty();
-                    $.each(opciones, function (val, text) {
-                        $c.append(new Option(text, val, false, false));
-                    });
-                    $c.trigger('change');
+                    if (Array.isArray(opciones)) {
+                        opciones.forEach(function (opt) {
+                            $c.append(new Option(opt.text, opt.id, false, false));
+                        });
+                    } else {
+                        $.each(opciones, function (val, text) {
+                            $c.append(new Option(text, val, false, false));
+                        });
+                    }
+                    $c.val('').trigger('change');
                 });
             },
         });
@@ -118,7 +204,13 @@ $(function () {
 
     $('#anio').on('change', function () {
         const anio = $(this).val();
-        if (!anio) return;
+        if (!anio) {
+            ['#periodo_inicio_id', '#periodo_fin_id'].forEach(function (sel) {
+                const $s = $(sel);
+                $s.empty().append(new Option('Seleccione periodo', '', true, true)).trigger('change');
+            });
+            return;
+        }
 
         sicAjaxPost('/ajax-combo-periodo-xanio', {
             _token: $('#token').val(),
@@ -133,7 +225,7 @@ $(function () {
                     $.each(opciones, function (val, text) {
                         $s.append(new Option(text, val, false, false));
                     });
-                    $s.trigger('change');
+                    $s.val('').trigger('change');
                 });
             },
         });
@@ -147,8 +239,7 @@ $(function () {
     });
 
     $('#btnBuscarAnalisisGastos').on('click', function () {
-        const $form = $('#formFiltroAnalisisGastos');
-        if (!sicValidarForm($form)) return;
+        if (!validarRangos()) return;
 
         sicAjaxPost('/ajax-analisis-gastos', {
             _token: $('#token').val(),
@@ -163,7 +254,7 @@ $(function () {
             btn: this,
             onSuccess: function (r) {
                 const datos = r.data || [];
-                initTabla(buildCols(r.columns || []), datos);
+                initTabla(r.periodos || [], datos, r.footer || null);
                 aplicarFiltro();
                 setTimeout(actualizarInfo, 50);
                 sicToast('Consulta completada (' + datos.length.toLocaleString('en-US') + ' registros).', 'success');
@@ -172,9 +263,8 @@ $(function () {
     });
 
     $('#btnDescargarExcelAg').on('click', function () {
-        const $form = $('#formFiltroAnalisisGastos');
-        if (!sicValidarForm($form)) return;
-        $form.trigger('submit');
+        if (!validarRangos()) return;
+        $('#formFiltroAnalisisGastos').trigger('submit');
         sicToast('Generando Excel, la descarga iniciará en unos segundos...', 'info');
     });
 });
