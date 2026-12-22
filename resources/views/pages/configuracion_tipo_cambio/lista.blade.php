@@ -101,7 +101,7 @@
                 </form>
 
                 <div id="tablaTipoCambio"
-                     class="sic-tabulator"
+                     class="sic-tabulator sic-tabulator-compact"
                      data-datos="{{ json_encode($lista, JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE) }}">
                 </div>
             </div>

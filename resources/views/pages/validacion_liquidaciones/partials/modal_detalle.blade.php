@@ -125,9 +125,9 @@
             </div>
         </div>
     @empty
-        <div class="alert alert-warning mb-0">
-            <i class="ri-alert-line me-1"></i>
-            Esta liquidación no tiene asientos contables generados en <code>WEB.asientos</code>.
+        <div class="alert alert-danger mb-0 d-flex align-items-center gap-2">
+            <i class="ri-error-warning-fill fs-18"></i>
+            <div><strong>Atención:</strong> Esta liquidación no tiene ningún asiento contable generado todavía en el sistema.</div>
         </div>
     @endforelse
 </div>

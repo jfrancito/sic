@@ -158,7 +158,7 @@
 
 <div class="sic-modal-footer">
     <span class="sic-modal-footer-hint">
-        <i class="ri-information-line"></i> Referencia: dbo.FE_DOCUMENTO ({{ $documento->ID_DOCUMENTO }})
+        <i class="ri-information-line"></i> Documento: {{ $documento->ID_DOCUMENTO }}
     </span>
     <div class="sic-modal-footer-actions">
         <button type="button" class="sic-btn sic-btn-soft" data-bs-dismiss="modal">
