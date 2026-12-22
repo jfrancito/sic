@@ -97,7 +97,7 @@ $(function () {
                 { title: 'USUARIO CREA', field: 'COD_USUARIO_CREA_AUD', minWidth: 130 },
                 { title: 'FECHA CREA', field: 'FEC_USUARIO_CREA_AUD', width: 160, hozAlign: 'center', headerHozAlign: 'center' },
                 {
-                    title: 'ESTADO',
+                    title: 'ACTIVO',
                     field: 'estado_texto',
                     width: 105,
                     hozAlign: 'center',
@@ -245,6 +245,7 @@ $(function () {
         $('#fc_nombre').val(row.TXT_NOMBRE || '');
         $('#fc_tipo_flujo').val(row.COD_TIPO_FLUJO || '').trigger('change.select2');
         $('#fc_activo').prop('checked', Number(row.IND_ACTIVO) === 1);
+        $('#fc_estado').prop('checked', row.COD_ESTADO === undefined ? true : Number(row.COD_ESTADO) === 1);
         $('#fc_movimiento').val(String(Number(row.IND_INGRESO_EGRESO) === -1 ? -1 : 1)).trigger('change.select2');
         $('#formFlujoCaja .sic-is-invalid').removeClass('sic-is-invalid');
 
@@ -342,6 +343,7 @@ $(function () {
                 cod_tipo_flujo: $('#fc_tipo_flujo').val(),
                 glosa: '',
                 ind_activo: $('#fc_activo').is(':checked') ? 1 : 0,
+                cod_estado: $('#fc_estado').is(':checked') ? 1 : 0,
                 items: fcItemsDetalle
             }, {
                 mensaje: 'Guardando y replicando Flujo Caja…',
@@ -448,7 +450,7 @@ $(function () {
                 { title: 'USUARIO CREA', field: 'COD_USUARIO_CREA_AUD', minWidth: 130 },
                 { title: 'FECHA CREA', field: 'FEC_USUARIO_CREA_AUD', width: 160, hozAlign: 'center', headerHozAlign: 'center' },
                 {
-                    title: 'ESTADO',
+                    title: 'ACTIVO',
                     field: 'estado_texto',
                     width: 105,
                     hozAlign: 'center',
@@ -531,6 +533,7 @@ $(function () {
         $('#im_nombre').val(row.TXT_NOMBRE || '');
         $('#im_tipo_item').val(String(row.COD_TIPO_ITEM_MOV || '').trim()).trigger('change.select2');
         $('#im_activo').prop('checked', Number(row.IND_ACTIVO) === 1);
+        $('#im_estado').prop('checked', row.COD_ESTADO === undefined ? true : Number(row.COD_ESTADO) === 1);
         $('#im_movimiento').val(String(Number(row.IND_INGRESO_EGRESO) === -1 ? -1 : 1)).trigger('change.select2');
         $('#formItemMovimiento .sic-is-invalid').removeClass('sic-is-invalid');
         if (bsModalIm) { bsModalIm.show(); }
@@ -558,6 +561,7 @@ $(function () {
                 txt_tipo_item_mov: $('#im_tipo_item option:selected').text().trim(),
                 glosa: '',
                 ind_activo: $('#im_activo').is(':checked') ? 1 : 0,
+                cod_estado: $('#im_estado').is(':checked') ? 1 : 0,
                 cuentas: []
             }, {
                 mensaje: 'Guardando y replicando Ítem Movimiento…',

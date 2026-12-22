@@ -6,11 +6,10 @@
 <div class="breadcrumb-card mb-4 d-sm-flex align-items-center justify-content-between">
     <div>
         <h5 class="mb-0">Registro de Flujo Caja e Ítem Movimiento</h5>
-        <div class="d-flex align-items-center gap-2 mt-1 flex-wrap">
+        <div class="mt-1">
             <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-2 py-1">
                 <i class="bi bi-building me-1"></i>{{ Session::get('empresa')->NOM_EMPR ?? '' }}
-            </span>
-            <span class="badge bg-success bg-opacity-10 text-success fw-semibold px-2 py-1">
+                <span class="mx-1">&middot;</span>
                 <i class="bi bi-arrow-repeat me-1"></i>Replicación automática en todas las empresas
             </span>
         </div>
@@ -151,7 +150,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
-            <form id="formFlujoCaja" novalidate>
+            <form id="formFlujoCaja" class="d-flex flex-column overflow-hidden h-100" novalidate>
                 <div class="modal-body">
                     <input type="hidden" id="fc_cod_flujo_caja" value="">
 
@@ -195,10 +194,15 @@
 
                             <div class="col-lg-2">
                                 <div class="form-group mb-4">
-                                    <label class="label text-secondary">Estado</label>
-                                    <div class="form-check form-switch sic-fci-switch">
-                                        <input class="form-check-input" type="checkbox" id="fc_activo" checked>
-                                        <label class="form-check-label fw-semibold" for="fc_activo">Activo</label>
+                                    <div class="d-flex flex-column gap-2">
+                                        <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                                            <input class="form-check-input mt-0" type="checkbox" id="fc_activo" checked>
+                                            <label class="form-check-label fw-semibold mb-0" for="fc_activo">Activo</label>
+                                        </div>
+                                        <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                                            <input class="form-check-input mt-0" type="checkbox" id="fc_estado" checked>
+                                            <label class="form-check-label fw-semibold mb-0" for="fc_estado">Estado</label>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
@@ -276,7 +280,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
 
-            <form id="formItemMovimiento" novalidate>
+            <form id="formItemMovimiento" class="d-flex flex-column overflow-hidden h-100" novalidate>
                 <div class="modal-body">
                     <input type="hidden" id="im_cod_item_mov" value="">
 
@@ -306,10 +310,18 @@
                                 icon="ri-barcode-line" value="" placeholder="Opcional" maxlength="20"
                                 class="sic-uppercase" col="3" />
 
-                            <div class="col-lg-3 mb-4">
-                                <div class="form-check form-switch sic-fci-switch">
-                                    <input class="form-check-input" type="checkbox" id="im_activo" checked>
-                                    <label class="form-check-label fw-semibold" for="im_activo">Activo</label>
+                            <div class="col-lg-3">
+                                <div class="form-group mb-4">
+                                    <div class="d-flex flex-column gap-2">
+                                        <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                                            <input class="form-check-input mt-0" type="checkbox" id="im_activo" checked>
+                                            <label class="form-check-label fw-semibold mb-0" for="im_activo">Activo</label>
+                                        </div>
+                                        <div class="form-check form-switch mb-0 d-flex align-items-center gap-2">
+                                            <input class="form-check-input mt-0" type="checkbox" id="im_estado" checked>
+                                            <label class="form-check-label fw-semibold mb-0" for="im_estado">Estado</label>
+                                        </div>
+                                    </div>
                                 </div>
                             </div>
                         </div>
