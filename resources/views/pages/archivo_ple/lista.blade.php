@@ -7,7 +7,7 @@
 @endsection
 
 @section('content')
-    <div class="row" id="archivo_ple" data-idopcion="{{ $idopcion }}">
+    <div class="row" id="archivo_ple" data-idopcion="{{ $idopcion }}" data-ruc="{{ $ruc_empresa ?? '' }}">
         <div class="col-12">
             <div class="card bg-white border-0 rounded-10 mb-4">
                 <div class="card-body p-4">
