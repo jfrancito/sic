@@ -792,7 +792,7 @@ class ModeloRegistroController extends Controller
 
         $codEmprOrig = trim((string) (Session::get('empresa')->COD_EMPR ?? ''));
         $usuarioObj  = Session::get('usuario');
-        $usuario     = trim((string) ($usuarioObj->nombre ?? $usuarioObj->name ?? $usuarioObj->id ?? 'SISTEMA'));
+        $usuario     = mb_substr(trim((string) ($usuarioObj->id ?? $usuarioObj->nombre ?? $usuarioObj->name ?? 'SISTEMA')), 0, 20);
 
         $codFlujo         = trim((string) $request->input('cod_flujo', ''));
         $txtFlujo         = trim((string) $request->input('txt_flujo', ''));
@@ -902,7 +902,7 @@ class ModeloRegistroController extends Controller
 
         $codEmprOrig = trim((string) (Session::get('empresa')->COD_EMPR ?? ''));
         $usuarioObj  = Session::get('usuario');
-        $usuario     = trim((string) ($usuarioObj->nombre ?? $usuarioObj->name ?? $usuarioObj->id ?? 'SISTEMA'));
+        $usuario     = mb_substr(trim((string) ($usuarioObj->id ?? $usuarioObj->nombre ?? $usuarioObj->name ?? 'SISTEMA')), 0, 20);
 
         $id                   = $request->input('id');
         $codFlujo             = trim((string) $request->input('cod_flujo', ''));
@@ -1010,7 +1010,7 @@ class ModeloRegistroController extends Controller
 
         $codEmprOrig = trim((string) (Session::get('empresa')->COD_EMPR ?? ''));
         $usuarioObj  = Session::get('usuario');
-        $usuario     = trim((string) ($usuarioObj->nombre ?? $usuarioObj->name ?? $usuarioObj->id ?? 'SISTEMA'));
+        $usuario     = mb_substr(trim((string) ($usuarioObj->id ?? $usuarioObj->nombre ?? $usuarioObj->name ?? 'SISTEMA')), 0, 20);
 
         $id               = $request->input('id');
         $txtFlujo         = trim((string) $request->input('txt_flujo', ''));
