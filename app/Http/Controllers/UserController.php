@@ -47,10 +47,10 @@ class UserController extends Controller
                     // Buscamos las empresas autorizadas para este usuario
                     $empresas = DB::table('WEB.userempresacentros as uec')
                         ->join('STD.EMPRESA as e', 'uec.empresa_id', '=', 'e.COD_EMPR')
-                        ->select('e.COD_EMPR', 'e.NOM_EMPR')
+                        ->select('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                         ->where('uec.usuario_id', $user->id)
                         ->where('uec.activo', 1)
-                        ->groupBy('e.COD_EMPR', 'e.NOM_EMPR')
+                        ->groupBy('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                         ->orderBy('e.COD_EMPR', 'asc')
                         ->get();
 
@@ -106,10 +106,10 @@ class UserController extends Controller
             $user = Session::get('usuario');
             $empresas = DB::table('WEB.userempresacentros as uec')
                 ->join('STD.EMPRESA as e', 'uec.empresa_id', '=', 'e.COD_EMPR')
-                ->select('e.COD_EMPR', 'e.NOM_EMPR')
+                ->select('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                 ->where('uec.usuario_id', $user->id)
                 ->where('uec.activo', 1)
-                ->groupBy('e.COD_EMPR', 'e.NOM_EMPR')
+                ->groupBy('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                 ->orderBy('e.COD_EMPR', 'asc')
                 ->get();
 

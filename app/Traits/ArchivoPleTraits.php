@@ -92,6 +92,20 @@ trait ArchivoPleTraits
             $stmt->execute();
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
             if ($rows) {
+                usort($rows, static function (array $a, array $b): int {
+                    $cmpFecha = strcmp(
+                        trim((string) ($a['fecha_emision'] ?? '')),
+                        trim((string) ($b['fecha_emision'] ?? ''))
+                    );
+                    if ($cmpFecha !== 0) {
+                        return $cmpFecha;
+                    }
+
+                    return strcmp(
+                        trim((string) ($a['codigo_unico_operacion'] ?? '')),
+                        trim((string) ($b['codigo_unico_operacion'] ?? ''))
+                    );
+                });
                 array_push($lista, ...$rows);
             }
             $stmt->closeCursor();
@@ -135,18 +149,35 @@ trait ArchivoPleTraits
         return $lista;
     }
 
-    public function ple_crear_nombre(string $tipoLibro, $anio, $mes): string
+    public function ple_ruc_empresa(?string $empresaId = null): string
     {
         $empresa = Session::get('empresa');
-        $ruc = $empresa->NRO_DOCUMENTO ?? '';
+        $ruc = trim((string) ($empresa->NRO_DOCUMENTO ?? ''));
+        if ($ruc !== '') {
+            return $ruc;
+        }
+
+        $codEmpr = $empresaId ?: trim((string) ($empresa->COD_EMPR ?? ''));
+        if ($codEmpr === '') {
+            return '';
+        }
+
+        return trim((string) (DB::table('STD.EMPRESA')
+            ->where('COD_EMPR', '=', $codEmpr)
+            ->value('NRO_DOCUMENTO') ?? ''));
+    }
+
+    public function ple_crear_nombre(string $tipoLibro, $anio, $mes): string
+    {
+        $ruc = $this->ple_ruc_empresa();
         $prefijo = 'LE' . $ruc . $anio . $mes . '00';
 
         return match ($tipoLibro) {
             'LC' => $prefijo . '080100001111',
             'LV' => $prefijo . '140100001111',
-            'LD' => $prefijo . '050100001111',
-            'LM' => $prefijo . '060100001111',
-            'PC' => $prefijo . '050300001111',
+            'LD' => $prefijo . '000501001111',
+            'LM' => $prefijo . '000601001111',
+            'PC' => $prefijo . '000503001111',
             default => $prefijo . '000000001111',
         };
     }

@@ -36,6 +36,7 @@ class ArchivoPleController extends Controller
 
         return view('pages.archivo_ple.lista', [
             'idopcion'           => $idopcion,
+            'ruc_empresa'        => $this->ple_ruc_empresa($empresaId),
             'anio'               => $anio,
             'combo_anio_pc'      => $comboAnioPc,
             'combo_tipo_asiento' => $comboLibro,
@@ -89,6 +90,7 @@ class ArchivoPleController extends Controller
             'periodos' => $periodos->map(fn ($p) => [
                 'COD_PERIODO' => $p->COD_PERIODO,
                 'TXT_NOMBRE'  => $p->TXT_NOMBRE,
+                'COD_MES'     => str_pad($p->COD_MES, 2, '0', STR_PAD_LEFT),
             ])->values(),
         ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
     }
@@ -201,7 +203,7 @@ class ArchivoPleController extends Controller
         };
 
         if ($dataArchivo === 'excel') {
-            $nombre = 'PLE_' . $tipo . '_' . $anio . '_' . $mes . '.xlsx';
+            $nombre = $this->ple_crear_nombre($tipo, $anio, $mes) . '.xlsx';
             $path = storage_path($subcarpeta . $nombre);
             $this->ple_escribir_xlsx($tipo, $lista, $path);
             return response()->download($path, $nombre);

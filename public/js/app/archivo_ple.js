@@ -108,63 +108,63 @@ $(function () {
             { title: 'CAMPO LIBRE UTILIZACIÓN', field: 'campo_libre_utilizacion', download: false },
         ],
         LD: [
-            { title: 'PERIODO', field: 'periodo_01' },
-            { title: 'CUO', field: 'correlativo_02' },
-            { title: 'CORRELATIVO DE ASIENTO', field: 'codigo_03' },
-            { title: 'CUENTA', field: 'cuenta_04' },
-            { title: '-', field: 'codigo_unidad_05' },
-            { title: '-', field: 'centro_costo_06' },
-            { title: 'MONEDA', field: 'moneda_07' },
-            { title: 'TIPO DOCUMENTO IDENTIDAD', field: 'identidad_cliente_08' },
-            { title: 'RUC DOCUMENTO IDENTIDAD', field: 'documento_cliente_09' },
-            { title: 'NOMBRE IDENTIDAD', field: 'NOMBRE_EMPRESA' },
-            { title: 'TIPO COMPROBANTE DE PAGO', field: 'tipo_documento_10' },
-            { title: 'SERIE COMPROBANTE DE PAGO', field: 'nro_serie_11' },
-            { title: 'NUMERO COMPROBANTE DE PAGO', field: 'nro_correlativo_12' },
-            { title: 'EMISIÓN DEL COMPROBANTE', field: 'fecha_emision_13' },
-            { title: 'FECHA DE DOCUMENTO', field: 'fecha_vencimiento_14' },
-            { title: 'VENCIMIENTO DEL COMPROBANTE', field: 'fecha_emision_15' },
-            { title: 'GLOSA', field: 'glosa_16' },
-            { title: 'REFERENCIA', field: 'referencia_glosa_17' },
-            numCol('SALDO DEUDOR', 'debe_18'),
-            numCol('SALDO ACREEDOR', 'haber_19'),
-            { title: '-', field: 'datoestructurado_20' },
-            { title: 'ESTADO', field: 'campo_21' },
+            { title: 'Periodo', field: 'periodo_01' },
+            { title: 'Codigo unico de la operación', field: 'correlativo_02' },
+            { title: 'Correlativo', field: 'codigo_03' },
+            { title: 'Codigo de la cuenta', field: 'cuenta_04' },
+            { title: 'Codigo de la unidad', field: 'codigo_unidad_05' },
+            { title: 'Codigo del centro', field: 'centro_costo_06' },
+            { title: 'Codigo moneda', field: 'moneda_07' },
+            { title: 'Tipo de documento identidad', field: 'identidad_cliente_08' },
+            { title: 'Numero de documento identidad', field: 'documento_cliente_09' },
+            { title: 'Tipo de comprobante', field: 'tipo_documento_10' },
+            { title: 'Nro serie', field: 'nro_serie_11' },
+            { title: 'Nro comprobante', field: 'nro_correlativo_12' },
+            { title: 'Fecha contable', field: 'fecha_emision_13' },
+            { title: 'Fecha de vencimiento', field: 'fecha_vencimiento_14' },
+            { title: 'Fecha de emisión', field: 'fecha_emision_15' },
+            { title: 'Glosa', field: 'glosa_16' },
+            { title: 'Glosa de referencia', field: 'referencia_glosa_17' },
+            numCol('Debe', 'debe_18'),
+            numCol('Haber', 'haber_19'),
+            { title: 'Dato estructurado', field: 'datoestructurado_20' },
+            { title: 'Estado', field: 'campo_21' },
+            { title: 'Campo libre', field: 'campo_22' },
         ],
         LM: [
-            { title: 'PERIODO', field: 'periodo_01' },
-            { title: 'CUO', field: 'correlativo_02' },
-            { title: 'CORRELATIVO DE ASIENTO', field: 'codigo_03' },
-            { title: 'CUENTA', field: 'cuenta_04' },
-            { title: '-', field: 'codigo_unidad_05' },
-            { title: '-', field: 'centro_costo_06' },
-            { title: 'MONEDA', field: 'moneda_07' },
-            { title: 'TIPO DOCUMENTO IDENTIDAD', field: 'identidad_cliente_08' },
-            { title: 'RUC DOCUMENTO IDENTIDAD', field: 'documento_cliente_09' },
-            { title: 'NOMBRE IDENTIDAD', field: 'NOMBRE_EMPRESA' },
-            { title: 'TIPO COMPROBANTE DE PAGO', field: 'tipo_documento_10' },
-            { title: 'SERIE COMPROBANTE DE PAGO', field: 'nro_serie_11' },
-            { title: 'NUMERO COMPROBANTE DE PAGO', field: 'nro_correlativo_12' },
-            { title: 'EMISIÓN DEL COMPROBANTE', field: 'fecha_emision_13' },
-            { title: 'FECHA DE DOCUMENTO', field: 'fecha_vencimiento_14' },
-            { title: 'VENCIMIENTO DEL COMPROBANTE', field: 'fecha_emision_15' },
-            { title: 'GLOSA', field: 'glosa_16' },
-            { title: 'REFERENCIA', field: 'referencia_glosa_17' },
-            numCol('SALDO DEUDOR', 'debe_18'),
-            numCol('SALDO ACREEDOR', 'haber_19'),
-            { title: '-', field: 'datoestructurado_20' },
-            { title: 'ESTADO', field: 'campo_21' },
+            { title: 'Periodo', field: 'periodo_01' },
+            { title: 'Codigo unico de la operación', field: 'correlativo_02' },
+            { title: 'Correlativo', field: 'codigo_03' },
+            { title: 'Codigo de la cuenta', field: 'cuenta_04' },
+            { title: 'Codigo de la unidad', field: 'codigo_unidad_05' },
+            { title: 'Codigo del centro', field: 'centro_costo_06' },
+            { title: 'Codigo moneda', field: 'moneda_07' },
+            { title: 'Tipo de documento identidad', field: 'identidad_cliente_08' },
+            { title: 'Numero de documento identidad', field: 'documento_cliente_09' },
+            { title: 'Tipo de comprobante', field: 'tipo_documento_10' },
+            { title: 'Nro serie', field: 'nro_serie_11' },
+            { title: 'Nro comprobante', field: 'nro_correlativo_12' },
+            { title: 'Fecha contable', field: 'fecha_emision_13' },
+            { title: 'Fecha de vencimiento', field: 'fecha_vencimiento_14' },
+            { title: 'Fecha de emisión', field: 'fecha_emision_15' },
+            { title: 'Glosa', field: 'glosa_16' },
+            { title: 'Glosa de referencia', field: 'referencia_glosa_17' },
+            numCol('Debe', 'debe_18'),
+            numCol('Haber', 'haber_19'),
+            { title: 'Dato estructurado', field: 'datoestructurado_20' },
+            { title: 'Estado', field: 'campo_21' },
+            { title: 'Campo libre', field: 'campo_22' },
         ],
         PC: [
-            { title: 'PERIODO', field: 'periodo_01' },
-            { title: 'CÓDIGO DE LA CUENTA', field: 'cuenta_02' },
-            { title: 'DESCRIPCIÓN DE LA CUENTA', field: 'nombre_cuenta_03' },
-            { title: 'CÓDIGO DE CUENTA', field: 'valor_04' },
-            { title: 'DESCRIPCIÓN DEL PLAN DE CUENTAS', field: 'valor_05' },
-            { title: 'CÓDIGO DE LA CUENTA CONTABLE CORPORATIVO', field: 'valor_06' },
-            { title: 'DESCRIPCIÓN DE LA CUENTA CORPORATIVO', field: 'valor_07' },
-            { title: 'ESTADO', field: 'valor_08' },
-            { title: 'CAMPO LIBRE', field: 'valor_09' },
+            { title: 'Periodo', field: 'periodo_01' },
+            { title: 'Codigo de la cuenta', field: 'cuenta_02' },
+            { title: 'Descripcion de la cuenta', field: 'nombre_cuenta_03' },
+            { title: 'Codigo del plan', field: 'valor_04' },
+            { title: 'Descripcion del plan de cuentas', field: 'valor_05' },
+            { title: 'Codigo de la cuenta contable corporativa', field: 'valor_06' },
+            { title: 'Descripcion de la cuenta contable corporativa', field: 'valor_07' },
+            { title: 'Estado', field: 'valor_08' },
+            { title: 'Campo libre', field: 'valor_09' },
         ],
     };
 
@@ -334,21 +334,9 @@ $(function () {
     });
 
     $('#btnDescargarExcel').on('click', function () {
-        if (!tabla || !tabla.getDataCount('all')) {
-            sicToast('Primero realice una búsqueda con resultados.', 'warning');
-            return;
-        }
-        const total = tabla.getDataCount('all') || 0;
-        if (total > 15000) {
-            const $form = $('#formFiltroPle');
-            if (!sicValidarForm($form)) return;
-            $('#data_archivo').val('excel');
-            $form.trigger('submit');
-            sicToast('Generando Excel en segundo plano, la descarga iniciará en unos segundos...', 'info');
-            return;
-        }
-        const tipo = tipoActual || $('#tipo_asiento_id').val() || 'PLE';
-        const anio = $('#anio').val() || '';
-        sicDescargarExcel(tabla, 'PLE_' + tipo + '_' + anio, 'PLE_' + tipo);
+        const $form = $('#formFiltroPle');
+        if (!sicValidarForm($form)) return;
+        $('#data_archivo').val('excel');
+        $form.trigger('submit');
     });
 });
