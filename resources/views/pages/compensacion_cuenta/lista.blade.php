@@ -259,28 +259,16 @@
     </div>
 
     {{-- Modal Detalle Compensación --}}
-    <div class="modal fade sic-modal" id="modalDetalleCompensacion" tabindex="-1" aria-hidden="true">
+    <div class="modal fade sic-modal-comp-det" id="modalDetalleCompensacion" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content">
-                <div class="modal-header">
-                    <div class="sic-modal-header-wrap">
-                        <div class="sic-modal-icon"><i class="ri-file-list-3-line"></i></div>
-                        <div class="sic-modal-meta">
-                            <h5 class="modal-title mb-0">Detalle de la Compensación y Cruce de Documentos</h5>
-                            <span class="sic-modal-pill-code" id="lblCodAsientoOrigen"></span>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                <div class="modal-header sic-det-modal-header">
+                    <h5 class="modal-title mb-0 fw-bold">Detalle de la Compensación y Cruce de Documentos</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
                 </div>
-                <div class="modal-body" id="bodyDetalleCompensacion"></div>
-                <div class="modal-footer sic-modal-footer">
-                    <span class="sic-modal-footer-hint">Comparativo Asiento Operativo vs Asiento WEB</span>
-                    <div class="sic-modal-footer-actions">
-                        <button type="button" class="sic-btn sic-btn-soft" data-bs-dismiss="modal">Cerrar</button>
-                        <button type="button" class="sic-btn sic-btn-save sic-btn-lg" id="btnGenerarIndividualModal">
-                            <i class="ri-magic-line"></i> Generar / Regenerar Asiento WEB
-                        </button>
-                    </div>
+                <div class="modal-body p-4" id="bodyDetalleCompensacion"></div>
+                <div class="modal-footer sic-det-modal-footer">
+                    <button type="button" class="btn btn-light border px-3" data-bs-dismiss="modal">Cerrar</button>
                 </div>
             </div>
         </div>

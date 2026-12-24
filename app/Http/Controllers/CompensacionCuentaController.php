@@ -126,7 +126,8 @@ class CompensacionCuentaController extends Controller
 
         $asientoOrigen = DB::connection('sqlsrv')->selectOne("
             SELECT ASI.COD_ASIENTO, ASI.NRO_ASIENTO, ASI.FEC_ASIENTO, ASI.TXT_GLOSA,
-                   ASI.TXT_CATEGORIA_MONEDA, ASI.CAN_TIPO_CAMBIO, ASI.CAN_TOTAL_DEBE, ASI.CAN_TOTAL_HABER,
+                   ASI.COD_CATEGORIA_MONEDA, ASI.TXT_CATEGORIA_MONEDA, ASI.CAN_TIPO_CAMBIO,
+                   ASI.CAN_TOTAL_DEBE, ASI.CAN_TOTAL_HABER,
                    EMP.NOM_EMPR, CEN.NOM_CENTRO
             FROM CON.ASIENTO ASI (NOLOCK)
             LEFT JOIN STD.EMPRESA EMP (NOLOCK) ON EMP.COD_EMPR = ASI.COD_EMPR
@@ -141,9 +142,11 @@ class CompensacionCuentaController extends Controller
         $movimientosOrigen = DB::connection('sqlsrv')->select("
             SELECT ASM.NRO_LINEA, ASM.TXT_CUENTA_CONTABLE, ASM.TXT_GLOSA,
                    ASM.CAN_DEBE_MN, ASM.CAN_HABER_MN, ASM.CAN_DEBE_ME, ASM.CAN_HABER_ME,
+                   ASM.TXT_REFERENCIA,
                    CDO.NOM_CATEGORIA AS NOM_TIPO_DOC,
                    DOC.NRO_SERIE + '-' + DOC.NRO_DOC AS NRO_DOCUMENTO,
-                   EMD.NOM_EMPR AS NOM_TERCERO
+                   EMD.NOM_EMPR AS NOM_TERCERO,
+                   EMD.NRO_DOCUMENTO AS RUC_TERCERO
             FROM CON.ASIENTO_MOVIMIENTO ASM (NOLOCK)
             LEFT JOIN CMP.DOCUMENTO_CTBLE DOC (NOLOCK) ON DOC.COD_DOCUMENTO_CTBLE = ASM.TXT_REFERENCIA
             LEFT JOIN CMP.CATEGORIA CDO (NOLOCK) ON CDO.COD_CATEGORIA = DOC.COD_CATEGORIA_TIPO_DOC
@@ -197,31 +200,42 @@ class CompensacionCuentaController extends Controller
 
         $empresaId = Session::get('empresa')->COD_EMPR;
         $usuarioId = Session::get('usuario')->id ?? 'USU0000000000001';
+        Session::save();
 
         try {
-            $resultado = DB::connection('sqlsrv')->select("
-                SET NOCOUNT ON;
-                EXEC [WEB].[SP_GENERAR_ASIENTOS_COMPENSACIONES_AUTOMATICO]
-                    @COD_EMPR = ?,
-                    @FEC_INI = '2000-01-01',
-                    @FEC_FIN = '2099-12-31',
-                    @TIPO_COMPENSACION = 'TODOS',
-                    @COD_ASIENTO_ORIGEN = ?,
-                    @COD_USUARIO = ?,
-                    @REGENERAR = 1,
-                    @SOLO_CONSULTAR = 0
-            ", [$empresaId, $codAsientoOrigen, $usuarioId]);
+            $resRow = $this->cc_ejecutar_sp_generar(
+                $empresaId,
+                '2000-01-01',
+                '2099-12-31',
+                'TODOS',
+                $codAsientoOrigen,
+                $usuarioId,
+                1,
+                0
+            );
 
-            $status = !empty($resultado) ? ($resultado[0]->STATUS ?? 'ERROR') : 'ERROR';
-            $mensaje = !empty($resultado) ? ($resultado[0]->MENSAJE ?? 'Proceso completado.') : 'Error desconocido al generar asiento.';
+            $status = $resRow->STATUS ?? 'ERROR';
+            $mensaje = $resRow->MENSAJE ?? 'Error desconocido al generar asiento.';
 
             if ($status !== 'SUCCESS') {
                 return response()->json(['success' => false, 'message' => $mensaje], 422);
             }
 
+            $asientoGen = DB::connection('sqlsrv')->table('WEB.asientos')
+                ->where('COD_OBJETO_ORIGEN', '=', $codAsientoOrigen)
+                ->where('COD_EMPR', '=', $empresaId)
+                ->where('COD_ESTADO', '=', 1)
+                ->first();
+
+            if ($asientoGen) {
+                $this->cc_generar_total_asientos((string) $asientoGen->COD_ASIENTO, $empresaId);
+            }
+
             return response()->json([
-                'success' => true,
-                'message' => "Asiento contable generado exitosamente para {$codAsientoOrigen}.",
+                'success'     => true,
+                'cod_asiento' => $asientoGen ? $asientoGen->COD_ASIENTO : '',
+                'message'     => "Asiento contable generado exitosamente para la compensación {$codAsientoOrigen}."
+                    . ($asientoGen ? " (Asiento: {$asientoGen->NRO_ASIENTO})" : ''),
             ]);
         } catch (\Throwable $e) {
             Log::error('Error en actionAjaxGenerarAsientoCompensacionIndividual', [
@@ -251,6 +265,7 @@ class CompensacionCuentaController extends Controller
         $fecIni = (string) $request->input('fecha_inicio', date('Y-m-01'));
         $fecFin = (string) $request->input('fecha_fin', date('Y-m-d'));
         $tipo = (string) $request->input('tipo_compensacion', 'TODOS');
+        Session::save();
 
         if (is_string($asientos) && $asientos !== 'TODOS_PENDIENTES') {
             $decoded = json_decode($asientos, true);
@@ -261,24 +276,31 @@ class CompensacionCuentaController extends Controller
 
         try {
             if ($asientos === 'TODOS_PENDIENTES') {
-                $resultado = DB::connection('sqlsrv')->select("
-                    SET NOCOUNT ON;
-                    EXEC [WEB].[SP_GENERAR_ASIENTOS_COMPENSACIONES_AUTOMATICO]
-                        @COD_EMPR = ?,
-                        @FEC_INI = ?,
-                        @FEC_FIN = ?,
-                        @TIPO_COMPENSACION = ?,
-                        @COD_ASIENTO_ORIGEN = '',
-                        @COD_USUARIO = ?,
-                        @REGENERAR = 0,
-                        @SOLO_CONSULTAR = 0
-                ", [$empresaId, $fecIni, $fecFin, $tipo, $usuarioId]);
+                $resRow = $this->cc_ejecutar_sp_generar(
+                    $empresaId,
+                    $fecIni,
+                    $fecFin,
+                    $tipo,
+                    '',
+                    $usuarioId,
+                    0,
+                    0
+                );
 
-                $status = !empty($resultado) ? ($resultado[0]->STATUS ?? 'ERROR') : 'ERROR';
-                $totalGen = !empty($resultado) ? (int) ($resultado[0]->TOTAL_ASIENTOS_GENERADOS ?? 0) : 0;
+                $status = $resRow->STATUS ?? 'ERROR';
+                $totalGen = (int) ($resRow->TOTAL_ASIENTOS_GENERADOS ?? 0);
+                $mensaje = $resRow->MENSAJE ?? 'Error al procesar pendientes.';
+
+                if ($status !== 'SUCCESS') {
+                    return response()->json([
+                        'success'    => false,
+                        'procesados' => $totalGen,
+                        'message'    => $mensaje,
+                    ], 422);
+                }
 
                 return response()->json([
-                    'success'    => $status === 'SUCCESS',
+                    'success'    => true,
                     'procesados' => $totalGen,
                     'message'    => "Se generaron exitosamente {$totalGen} asientos contables de compensación.",
                 ]);
@@ -299,20 +321,26 @@ class CompensacionCuentaController extends Controller
                     continue;
                 }
                 try {
-                    $resultado = DB::connection('sqlsrv')->select("
-                        SET NOCOUNT ON;
-                        EXEC [WEB].[SP_GENERAR_ASIENTOS_COMPENSACIONES_AUTOMATICO]
-                            @COD_EMPR = ?,
-                            @FEC_INI = '2000-01-01',
-                            @FEC_FIN = '2099-12-31',
-                            @TIPO_COMPENSACION = 'TODOS',
-                            @COD_ASIENTO_ORIGEN = ?,
-                            @COD_USUARIO = ?,
-                            @REGENERAR = 1,
-                            @SOLO_CONSULTAR = 0
-                    ", [$empresaId, $cod, $usuarioId]);
+                    $resRow = $this->cc_ejecutar_sp_generar(
+                        $empresaId,
+                        '2000-01-01',
+                        '2099-12-31',
+                        'TODOS',
+                        $cod,
+                        $usuarioId,
+                        1,
+                        0
+                    );
 
-                    if (!empty($resultado) && ($resultado[0]->STATUS ?? '') === 'SUCCESS') {
+                    if (($resRow->STATUS ?? '') === 'SUCCESS') {
+                        $asientoGen = DB::connection('sqlsrv')->table('WEB.asientos')
+                            ->where('COD_OBJETO_ORIGEN', '=', $cod)
+                            ->where('COD_EMPR', '=', $empresaId)
+                            ->where('COD_ESTADO', '=', 1)
+                            ->first();
+                        if ($asientoGen) {
+                            $this->cc_generar_total_asientos((string) $asientoGen->COD_ASIENTO, $empresaId);
+                        }
                         $procesados++;
                     } else {
                         $errores++;
@@ -345,7 +373,7 @@ class CompensacionCuentaController extends Controller
         set_time_limit(0);
         ini_set('memory_limit', '-1');
 
-        $empresaId = Session::get('empresa')->COD_EMPR;
+        $empresaId = trim((string) Session::get('empresa')->COD_EMPR);
         Session::save();
 
         $lista = $this->cc_listar_operativas(
@@ -354,11 +382,11 @@ class CompensacionCuentaController extends Controller
             (string) $request->input('fecha_fin', date('Y-m-d'))
         );
 
-        $nombre = 'REPORTE_COMPENSACIONES_' . date('Ymd_His') . '.xlsx';
-        $path = storage_path('reportescompensacion/' . $nombre);
-        $this->gn_escribir_xlsx($this->cc_columnas_dinamicas($lista), $lista, $path, 'Compensaciones', 2);
+        $nombre = 'REPORTE-COMPENSACIONES-' . $empresaId . '.xlsx';
+        $path = storage_path('reportescompensacion/tmp_' . uniqid('', true) . '_' . $nombre);
+        $this->cc_escribir_xlsx_operativas($lista, $path);
 
-        return response()->download($path, $nombre);
+        return response()->download($path, $nombre)->deleteFileAfterSend(true);
     }
 
     public function actionExcelCompensacionesContables(Request $request)

@@ -677,6 +677,165 @@ input.form-control.sic-buscador::placeholder,
     gap: 8px;
 }
 
+/* Modal Detalle Compensación (diseño equivalente a SIC actual) */
+.sic-modal-comp-det .modal-dialog {
+    max-width: 1180px;
+}
+.sic-modal-comp-det .modal-content {
+    border: 0;
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(15, 23, 42, .25);
+}
+.sic-det-modal-header {
+    background-color: #1d3a6d !important;
+    color: #ffffff !important;
+    padding: 16px 22px;
+    border-bottom: 0;
+}
+.sic-det-modal-header .modal-title {
+    color: #ffffff !important;
+    font-size: 16px;
+}
+.sic-det-modal-footer {
+    background-color: #ffffff;
+    border-top: 0;
+    padding: 12px 24px 20px;
+}
+.sic-det-summary-card {
+    background-color: #f8fafc;
+    border-left: 4px solid #1d3a6d;
+    border-radius: 4px;
+    padding: 14px 20px;
+    border-top: 1px solid #eef2f6;
+    border-right: 1px solid #eef2f6;
+    border-bottom: 1px solid #eef2f6;
+}
+.sic-det-label {
+    font-size: 11.5px;
+    color: #64748b;
+    margin-bottom: 3px;
+}
+.sic-det-val-nro strong {
+    font-size: 14.5px;
+    color: #1d3a6d;
+}
+.sic-det-badge-moneda {
+    display: inline-block;
+    padding: 3px 12px;
+    border-radius: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #ffffff;
+}
+.sic-det-badge-soles { background-color: #16a34a; }
+.sic-det-badge-dolares { background-color: #2563eb; }
+.sic-det-glosa-head {
+    font-size: 12.5px;
+    color: #1e293b;
+    line-height: 1.45;
+}
+.sic-det-alert {
+    border-radius: 4px;
+    padding: 12px 18px;
+    font-size: 12.5px;
+    line-height: 1.45;
+}
+.sic-det-alert-warning {
+    background-color: #f5b800;
+    color: #ffffff;
+}
+.sic-det-alert-success {
+    background-color: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+.sic-det-alert-success code {
+    background-color: #ffffff;
+    color: #155724;
+    padding: 2px 6px;
+    border-radius: 3px;
+    font-weight: 600;
+}
+.sic-det-badge-estado {
+    display: inline-block;
+    background-color: #16a34a;
+    color: #ffffff;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.sic-det-section-title {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #1e293b;
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.sic-det-count-pill {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+}
+.sic-det-count-blue { background-color: #3b82f6; }
+.sic-det-count-green { background-color: #16a34a; }
+.sic-det-table {
+    font-size: 12px;
+    border-color: #e2e8f0;
+}
+.sic-det-table thead.sic-det-thead-op th {
+    background-color: #2c3e50 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    border-color: #3b4f63 !important;
+    padding: 10px 12px;
+    vertical-align: middle;
+}
+.sic-det-table thead.sic-det-thead-web th {
+    background-color: #1e7e34 !important;
+    color: #ffffff !important;
+    font-weight: 700;
+    border-color: #258e3d !important;
+    padding: 10px 12px;
+    vertical-align: middle;
+}
+.sic-det-table tbody td {
+    padding: 10px 12px;
+    vertical-align: middle;
+    color: #1e293b;
+}
+.sic-det-cta-op { color: #2563eb !important; }
+.sic-det-cta-web { color: #155724 !important; }
+.sic-det-doc-pill {
+    display: inline-block;
+    margin-top: 3px;
+    padding: 2px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    color: #334155;
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+}
+.sic-det-glosa-cell {
+    font-size: 11.5px;
+    line-height: 1.4;
+}
+.sic-det-tfoot td {
+    background-color: #f1f5f9 !important;
+    font-weight: 700;
+    padding: 10px 12px;
+    color: #1e293b;
+}
+.sic-det-tot-debe { color: #2563eb !important; }
+.sic-det-tot-haber { color: #16a34a !important; }
+
 /* Panel ASIENTO en Reporte Caja / Bancos */
 .sic-asiento-panel {
     border: 1px solid #cbd5e1;
