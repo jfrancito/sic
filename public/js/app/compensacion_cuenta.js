@@ -6,12 +6,13 @@ $(function () {
 
     let tablaOp = null;
     let tablaCont = null;
-    let codAsientoSeleccionado = '';
+    let soloPendientesActivo = false;
     const seleccionados = new Set();
     const modalEl = document.getElementById('modalDetalleCompensacion');
 
     const esc = (v) => $('<div>').text(v === null || v === undefined ? '' : String(v)).html();
     const fmtMonto = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const fmtTc = (v) => Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
     const fmtFecha = (v) => {
         if (!v) return '';
         const s = String(v).slice(0, 10);
@@ -31,10 +32,22 @@ $(function () {
         return true;
     };
 
+    const actualizarBtnSoloPendientes = (activo) => {
+        soloPendientesActivo = !!activo;
+        $('#btnSeleccionarSoloPendientes').html(
+            soloPendientesActivo
+                ? '<i class="ri-filter-off-line"></i> Quitar Solo Pendientes'
+                : '<i class="ri-filter-2-line"></i> Seleccionar Solo Pendientes'
+        );
+    };
+
     const actualizarContadorSeleccion = () => {
         const cant = seleccionados.size;
         $('#cantCompSel').text(cant.toLocaleString('en-US'));
         $('#btnGenerarSeleccionados').prop('disabled', cant === 0);
+        if (cant === 0 && soloPendientesActivo) {
+            actualizarBtnSoloPendientes(false);
+        }
     };
 
     const actualizarInfoCont = () => {
@@ -242,7 +255,6 @@ $(function () {
 
     const abrirDetalle = (cod) => {
         if (!cod) return;
-        codAsientoSeleccionado = cod;
 
         sicAjaxPost('/ajax-ver-detalle-compensacion', {
             _token: $('#token').val(),
@@ -250,48 +262,172 @@ $(function () {
         }, {
             mensaje: 'Cargando detalle de compensación...',
             onSuccess: function (r) {
-                $('#lblCodAsientoOrigen').text(cod);
                 const ao = r.asiento_origen || {};
                 const aw = r.asiento_web || null;
                 const movsOrig = r.movimientos_origen || [];
                 const movsWeb = r.movimientos_web || [];
 
-                const renderTablaMov = (rows, esWeb) => {
-                    if (!rows.length) return '<p class="text-muted small mb-0">Sin movimientos registrados.</p>';
-                    let html = '<div class="table-responsive"><table class="table table-sm table-bordered mb-0"><thead><tr>'
-                        + '<th>#</th><th>Cuenta</th><th>Glosa</th><th class="text-end">Debe MN</th><th class="text-end">Haber MN</th>'
-                        + '<th>' + (esWeb ? 'Doc. Ref' : 'Documento / Tercero') + '</th></tr></thead><tbody>';
-                    rows.forEach(function (m) {
-                        const ref = esWeb
-                            ? (m.DOCUMENTO_REF || '')
-                            : [m.NOM_TIPO_DOC, m.NRO_DOCUMENTO, m.NOM_TERCERO].filter(Boolean).join(' - ');
-                        html += `<tr>
-                            <td>${esc(m.NRO_LINEA || '')}</td>
-                            <td>${esc(m.TXT_CUENTA_CONTABLE || '')} ${m.NOM_CUENTA ? '- ' + esc(m.NOM_CUENTA) : ''}</td>
-                            <td>${esc(m.TXT_GLOSA || '')}</td>
-                            <td class="text-end">${fmtMonto(m.CAN_DEBE_MN)}</td>
-                            <td class="text-end">${fmtMonto(m.CAN_HABER_MN)}</td>
-                            <td>${esc(ref)}</td>
+                const esSoles = (ao.COD_CATEGORIA_MONEDA === 'MON0000000000001')
+                    || String(ao.TXT_CATEGORIA_MONEDA || '').toUpperCase().includes('SOL');
+                const monedaTxt = esSoles ? 'SOLES' : 'DOLARES';
+                const monedaCls = esSoles ? 'sic-det-badge-soles' : 'sic-det-badge-dolares';
+
+                const bannerEstado = aw
+                    ? `<div class="sic-det-alert sic-det-alert-success">
+                           <i class="ri-checkbox-circle-fill me-1"></i>
+                           <strong>Asiento Contable WEB Generado:</strong>
+                           N° Asiento: <strong>${esc(aw.NRO_ASIENTO || '')}</strong> |
+                           Código: <code>${esc(aw.COD_ASIENTO || '')}</code> |
+                           Fecha: ${esc(fmtFecha(aw.FEC_ASIENTO))} |
+                           Estado: <span class="sic-det-badge-estado">${esc(aw.TXT_CATEGORIA_ESTADO_ASIENTO || '')}</span>
+                       </div>`
+                    : `<div class="sic-det-alert sic-det-alert-warning">
+                           <strong>Pendiente de Generar Asiento Contable:</strong>
+                           Esta compensación aún no tiene un asiento registrado en el libro diario de la contabilidad web.
+                       </div>`;
+
+                let sumDebeOrig = 0;
+                let sumHaberOrig = 0;
+                let rowsOrigHtml = '';
+                movsOrig.forEach(function (mo) {
+                    const debe = Number(mo.CAN_DEBE_MN || 0);
+                    const haber = Number(mo.CAN_HABER_MN || 0);
+                    sumDebeOrig += debe;
+                    sumHaberOrig += haber;
+                    const docSerie = mo.NRO_DOCUMENTO
+                        ? `<span class="sic-det-doc-pill">${esc(mo.NRO_DOCUMENTO)}</span>`
+                        : '';
+                    const rucTercero = mo.RUC_TERCERO
+                        ? `<div class="text-muted small">${esc(mo.RUC_TERCERO)}</div>`
+                        : '';
+                    rowsOrigHtml += `<tr>
+                        <td class="text-center">${esc(mo.NRO_LINEA || '')}</td>
+                        <td class="text-center fw-bold sic-det-cta-op">${esc(mo.TXT_CUENTA_CONTABLE || '')}</td>
+                        <td>
+                            <div class="fw-bold">${esc(mo.NOM_TIPO_DOC || '')}</div>
+                            ${docSerie}
+                        </td>
+                        <td>
+                            <div class="fw-bold">${esc(mo.NOM_TERCERO || '')}</div>
+                            ${rucTercero}
+                        </td>
+                        <td class="sic-det-glosa-cell">${esc(mo.TXT_GLOSA || '')}</td>
+                        <td class="text-end fw-bold">${fmtMonto(debe)}</td>
+                        <td class="text-end fw-bold">${fmtMonto(haber)}</td>
+                    </tr>`;
+                });
+
+                let tablaWebHtml = '';
+                if (aw && movsWeb.length > 0) {
+                    let sumDebeWeb = 0;
+                    let sumHaberWeb = 0;
+                    let rowsWebHtml = '';
+                    movsWeb.forEach(function (mw) {
+                        const debe = Number(mw.CAN_DEBE_MN || 0);
+                        const haber = Number(mw.CAN_HABER_MN || 0);
+                        sumDebeWeb += debe;
+                        sumHaberWeb += haber;
+                        rowsWebHtml += `<tr>
+                            <td class="text-center">${esc(mw.NRO_LINEA || '')}</td>
+                            <td class="text-center fw-bold sic-det-cta-web">${esc(mw.TXT_CUENTA_CONTABLE || '')}</td>
+                            <td>${esc(mw.NOM_CUENTA || '')}</td>
+                            <td class="sic-det-glosa-cell">${esc(mw.TXT_GLOSA || '')}</td>
+                            <td class="text-end fw-bold">${fmtMonto(debe)}</td>
+                            <td class="text-end fw-bold">${fmtMonto(haber)}</td>
                         </tr>`;
                     });
-                    html += '</tbody></table></div>';
-                    return html;
-                };
+
+                    tablaWebHtml = `
+                        <div class="mt-4">
+                            <h6 class="sic-det-section-title">
+                                2. Asiento Contable Diario en WEB (${esc(aw.COD_ASIENTO || '')})
+                                <span class="sic-det-count-pill sic-det-count-green">${movsWeb.length} líneas</span>
+                            </h6>
+                            <div class="table-responsive">
+                                <table class="table table-bordered table-hover sic-det-table mb-0">
+                                    <thead class="sic-det-thead-web">
+                                        <tr>
+                                            <th class="text-center" style="width: 46px;">N°</th>
+                                            <th class="text-center" style="width: 90px;">Cuenta</th>
+                                            <th>Descripción Cuenta Contable</th>
+                                            <th>Glosa Contable</th>
+                                            <th class="text-end" style="width: 115px;">Debe S/</th>
+                                            <th class="text-end" style="width: 115px;">Haber S/</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${rowsWebHtml}</tbody>
+                                    <tfoot class="sic-det-tfoot">
+                                        <tr>
+                                            <td colspan="4" class="text-end">TOTALES ASIENTO WEB:</td>
+                                            <td class="text-end sic-det-tot-haber">S/ ${fmtMonto(sumDebeWeb)}</td>
+                                            <td class="text-end sic-det-tot-haber">S/ ${fmtMonto(sumHaberWeb)}</td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        </div>`;
+                }
 
                 const html = `
-                    <div class="sic-form-section mb-3">
-                        <div class="sic-form-section-head">
-                            <h6 class="sic-form-section-title">Asiento Operativo Origen (${esc(ao.NRO_ASIENTO || cod)}) — ${esc(fmtFecha(ao.FEC_ASIENTO))}</h6>
+                    <div class="sic-det-summary-card mb-3">
+                        <div class="row g-3 align-items-start">
+                            <div class="col-12 col-sm-3">
+                                <div class="sic-det-label">Asiento Operativo ERP:</div>
+                                <div class="sic-det-val-nro">
+                                    <strong>${esc(ao.NRO_ASIENTO || cod)}</strong>
+                                    <span class="text-muted fw-normal">(${esc(ao.COD_ASIENTO || cod)})</span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-sm-2">
+                                <div class="sic-det-label">Fecha Compensación:</div>
+                                <div class="fw-bold text-dark">${esc(fmtFecha(ao.FEC_ASIENTO))}</div>
+                            </div>
+                            <div class="col-12 col-sm-3">
+                                <div class="sic-det-label">Moneda / T. Cambio:</div>
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <span class="sic-det-badge-moneda ${monedaCls}">${monedaTxt}</span>
+                                    <span class="text-muted">(T.C. ${fmtTc(ao.CAN_TIPO_CAMBIO)})</span>
+                                </div>
+                            </div>
+                            <div class="col-12 col-sm-4">
+                                <div class="sic-det-label">Glosa Operativa:</div>
+                                <div class="sic-det-glosa-head">${esc(ao.TXT_GLOSA || '')}</div>
+                            </div>
                         </div>
-                        <p class="small mb-2"><strong>Glosa:</strong> ${esc(ao.TXT_GLOSA || '-')}</p>
-                        ${renderTablaMov(movsOrig, false)}
                     </div>
-                    <div class="sic-form-section">
-                        <div class="sic-form-section-head">
-                            <h6 class="sic-form-section-title">Asiento Contable WEB ${aw ? '(' + esc(aw.NRO_ASIENTO || aw.COD_ASIENTO) + ')' : '(No generado)'}</h6>
+
+                    <div class="mb-3">${bannerEstado}</div>
+
+                    <div>
+                        <h6 class="sic-det-section-title">
+                            1. Documentos y Cuentas Operativas (ERP / Navasoft)
+                            <span class="sic-det-count-pill sic-det-count-blue">${movsOrig.length} líneas</span>
+                        </h6>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-hover sic-det-table mb-0">
+                                <thead class="sic-det-thead-op">
+                                    <tr>
+                                        <th class="text-center" style="width: 46px;">N°</th>
+                                        <th class="text-center" style="width: 90px;">Cuenta</th>
+                                        <th style="width: 195px;">Documento / Serie</th>
+                                        <th style="width: 220px;">Tercero (Titular)</th>
+                                        <th>Glosa Movimiento</th>
+                                        <th class="text-end" style="width: 115px;">Debe S/</th>
+                                        <th class="text-end" style="width: 115px;">Haber S/</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rowsOrigHtml}</tbody>
+                                <tfoot class="sic-det-tfoot">
+                                    <tr>
+                                        <td colspan="5" class="text-end">TOTALES COMPENSACIÓN:</td>
+                                        <td class="text-end sic-det-tot-debe">S/ ${fmtMonto(sumDebeOrig)}</td>
+                                        <td class="text-end sic-det-tot-haber">S/ ${fmtMonto(sumHaberOrig)}</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
                         </div>
-                        ${renderTablaMov(movsWeb, true)}
-                    </div>`;
+                    </div>
+                    ${tablaWebHtml}`;
 
                 $('#bodyDetalleCompensacion').html(html);
                 bootstrap.Modal.getOrCreateInstance(modalEl).show();
@@ -419,11 +555,21 @@ $(function () {
             else seleccionados.delete(d.COD_ASIENTO_ORIGEN);
         });
         $root.find('.check-compensacion-item').prop('checked', checked);
+        actualizarBtnSoloPendientes(false);
         actualizarContadorSeleccion();
     });
 
-    // Seleccionar Solo Pendientes
+    // Seleccionar / Quitar Solo Pendientes
     $('#btnSeleccionarSoloPendientes').on('click', function () {
+        if (soloPendientesActivo) {
+            seleccionados.clear();
+            $root.find('.check-compensacion-item').prop('checked', false);
+            $('#checkTodosComp').prop('checked', false);
+            actualizarBtnSoloPendientes(false);
+            actualizarContadorSeleccion();
+            return;
+        }
+
         seleccionados.clear();
         const rows = tablaCont ? (tablaCont.getData('active') || []) : [];
         rows.forEach((d) => {
@@ -435,6 +581,7 @@ $(function () {
             $(this).prop('checked', seleccionados.has($(this).val()));
         });
         $('#checkTodosComp').prop('checked', false);
+        actualizarBtnSoloPendientes(seleccionados.size > 0);
         actualizarContadorSeleccion();
     });
 
@@ -547,10 +694,6 @@ $(function () {
     $root.on('click', '.btn-generar-ind-comp', function (e) {
         e.stopPropagation();
         generarIndividual($(this).data('cod'), $(this).data('nro'), this);
-    });
-
-    $('#btnGenerarIndividualModal').on('click', function () {
-        generarIndividual(codAsientoSeleccionado, codAsientoSeleccionado, this);
     });
 
     const actualizarKpis = (res) => {

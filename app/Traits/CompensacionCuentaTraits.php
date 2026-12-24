@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Session;
 use PDO;
 use ZipArchive;
 
@@ -113,6 +114,100 @@ trait CompensacionCuentaTraits
         return $res;
     }
 
+    /**
+     * Ejecuta [WEB].[SP_GENERAR_ASIENTOS_COMPENSACIONES_AUTOMATICO] sin timeout de 30s de pdo_sqlsrv.
+     */
+    public function cc_ejecutar_sp_generar(
+        string $empresaId,
+        string $fecIni,
+        string $fecFin,
+        string $tipoCompensacion,
+        string $codAsientoOrigen,
+        string $usuarioId,
+        int $regenerar,
+        int $soloConsultar = 0
+    ): ?object {
+        $pdo = DB::connection('sqlsrv')->getPdo();
+        $opts = defined('PDO::SQLSRV_ATTR_QUERY_TIMEOUT') ? [PDO::SQLSRV_ATTR_QUERY_TIMEOUT => 0] : [];
+        $stmt = $pdo->prepare("
+            SET NOCOUNT ON;
+            SET ARITHABORT ON;
+            EXEC [WEB].[SP_GENERAR_ASIENTOS_COMPENSACIONES_AUTOMATICO]
+                @COD_EMPR = ?,
+                @FEC_INI = ?,
+                @FEC_FIN = ?,
+                @TIPO_COMPENSACION = ?,
+                @COD_ASIENTO_ORIGEN = ?,
+                @COD_USUARIO = ?,
+                @REGENERAR = ?,
+                @SOLO_CONSULTAR = ?
+        ", $opts);
+
+        $stmt->bindValue(1, $empresaId, PDO::PARAM_STR);
+        $stmt->bindValue(2, $fecIni, PDO::PARAM_STR);
+        $stmt->bindValue(3, $fecFin, PDO::PARAM_STR);
+        $stmt->bindValue(4, $tipoCompensacion, PDO::PARAM_STR);
+        $stmt->bindValue(5, $codAsientoOrigen, PDO::PARAM_STR);
+        $stmt->bindValue(6, $usuarioId, PDO::PARAM_STR);
+        $stmt->bindValue(7, $regenerar, PDO::PARAM_INT);
+        $stmt->bindValue(8, $soloConsultar, PDO::PARAM_INT);
+        $stmt->execute();
+
+        $row = null;
+        do {
+            if ($stmt->columnCount() > 0) {
+                $fetched = $stmt->fetch(PDO::FETCH_OBJ);
+                if ($fetched !== false) {
+                    $row = $fetched;
+                    break;
+                }
+            }
+        } while ($stmt->nextRowset());
+
+        $stmt->closeCursor();
+
+        return $row;
+    }
+
+    /**
+     * Recalcula y actualiza CAN_TOTAL_DEBE y CAN_TOTAL_HABER en WEB.asientos (equivalente a gn_generar_total_asientos en meta).
+     */
+    public function cc_generar_total_asientos(string $codAsiento, string $empresaId): void
+    {
+        $movimientos = DB::connection('sqlsrv')->table('WEB.asientomovimientos')
+            ->where('COD_ASIENTO', '=', $codAsiento)
+            ->where('COD_EMPR', '=', $empresaId)
+            ->where('COD_ESTADO', '=', 1)
+            ->where(function ($q) {
+                $q->whereNull('IND_PRODUCTO')
+                  ->orWhere('IND_PRODUCTO', '<>', 2);
+            })
+            ->orderBy('NRO_LINEA', 'asc')
+            ->get(['CAN_DEBE_MN', 'CAN_HABER_MN']);
+
+        if ($movimientos->isEmpty()) {
+            return;
+        }
+
+        $totalDebe = 0.0;
+        $totalHaber = 0.0;
+        foreach ($movimientos as $item) {
+            $totalDebe += (float) $item->CAN_DEBE_MN;
+            $totalHaber += (float) $item->CAN_HABER_MN;
+        }
+
+        $usuario = Session::get('usuario');
+        DB::connection('sqlsrv')->table('WEB.asientos')
+            ->where('COD_ASIENTO', '=', $codAsiento)
+            ->where('COD_EMPR', '=', $empresaId)
+            ->update([
+                'CAN_TOTAL_DEBE'        => $totalDebe,
+                'CAN_TOTAL_HABER'       => $totalHaber,
+                'FEC_USUARIO_MODIF_AUD' => now()->format('Ymd H:i:s'),
+                'COD_USUARIO_MODIF_AUD' => $usuario->name ?? ($usuario->id ?? ''),
+            ]);
+    }
+
     public function cc_columnas_contables_excel(): array
     {
         return [
@@ -146,6 +241,166 @@ trait CompensacionCuentaTraits
             $cols[] = [str_replace('_', ' ', strtoupper($key)), $key, $esNum ? 'n' : 's'];
         }
         return $cols;
+    }
+
+    /**
+     * Genera el archivo .xlsx exacto de meta para Compensaciones Operativas (WEB_COMPENSASIONES_CUENTA).
+     */
+    public function cc_escribir_xlsx_operativas(array $lista, string $path): void
+    {
+        $dir = dirname($path);
+        if (!is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+        if (file_exists($path)) {
+            unlink($path);
+        }
+
+        $esc = static fn ($s): string => htmlspecialchars((string) $s, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+        $colLetter = static function (int $idx): string {
+            $letter = '';
+            $n = $idx + 1;
+            while ($n > 0) {
+                $mod = ($n - 1) % 26;
+                $letter = chr(65 + $mod) . $letter;
+                $n = intdiv($n - 1, 26);
+            }
+            return $letter;
+        };
+
+        $keys = !empty($lista) ? array_keys($lista[0]) : [];
+        $maxLens = [];
+        foreach ($keys as $ci => $key) {
+            $maxLens[$ci] = mb_strlen((string) $key, 'UTF-8');
+        }
+
+        // Escribir filas de datos en un archivo temporal para calcular anchos automáticos antes de armar <cols>
+        $rowsXmlPath = $path . '.rows.xml';
+        $rfh = fopen($rowsXmlPath, 'w');
+
+        if (!empty($keys)) {
+            $headerXml = '<row r="1">';
+            foreach ($keys as $ci => $key) {
+                $ref = $colLetter($ci) . '1';
+                $headerXml .= '<c r="' . $ref . '" t="inlineStr" s="1"><is><t>' . $esc($key) . '</t></is></c>';
+            }
+            $headerXml .= '</row>';
+            fwrite($rfh, $headerXml);
+
+            $rowNum = 2;
+            foreach ($lista as $item) {
+                $rowXml = '<row r="' . $rowNum . '">';
+                foreach ($keys as $ci => $key) {
+                    $raw = $item[$key] ?? '';
+                    $str = trim((string) $raw);
+                    if ($str === '') {
+                        continue;
+                    }
+
+                    $ref = $colLetter($ci) . $rowNum;
+                    $esEntero = preg_match('/^-?(?:0|[1-9]\d*)$/', $str) === 1 && strlen(ltrim($str, '-')) <= 15;
+                    $esDecimal = !$esEntero && preg_match('/^-?(?:(?:0|[1-9]\d*)\.\d+|\.\d+)$/', $str) === 1;
+
+                    if ($esEntero) {
+                        $valStr = $str;
+                        $rowXml .= '<c r="' . $ref . '"><v>' . $valStr . '</v></c>';
+                    } elseif ($esDecimal) {
+                        $num = (float) $str;
+                        if ($num == 0.0) {
+                            $num = 0;
+                        }
+                        $valStr = (string) $num;
+                        $rowXml .= '<c r="' . $ref . '"><v>' . $valStr . '</v></c>';
+                    } else {
+                        $valStr = $str;
+                        $rowXml .= '<c r="' . $ref . '" t="inlineStr"><is><t>' . $esc($str) . '</t></is></c>';
+                    }
+
+                    $len = mb_strlen($valStr, 'UTF-8');
+                    if ($len > $maxLens[$ci]) {
+                        $maxLens[$ci] = $len;
+                    }
+                }
+                $rowXml .= '</row>';
+                fwrite($rfh, $rowXml);
+                $rowNum++;
+            }
+        }
+        fclose($rfh);
+
+        $sheetXmlPath = $path . '.sheet.xml';
+        $fh = fopen($sheetXmlPath, 'w');
+        fwrite($fh, '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">');
+
+        if (!empty($maxLens)) {
+            fwrite($fh, '<cols>');
+            foreach ($maxLens as $ci => $len) {
+                $colIdx = $ci + 1;
+                $width = round(max(10, min(110, ($len * 1.15) + 3)), 2);
+                fwrite($fh, '<col min="' . $colIdx . '" max="' . $colIdx . '" width="' . $width . '" customWidth="1"/>');
+            }
+            fwrite($fh, '</cols>');
+        }
+
+        fwrite($fh, '<sheetData>');
+        $rfhIn = fopen($rowsXmlPath, 'r');
+        stream_copy_to_stream($rfhIn, $fh);
+        fclose($rfhIn);
+        @unlink($rowsXmlPath);
+        fwrite($fh, '</sheetData></worksheet>');
+        fclose($fh);
+
+        $stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+            . '<fonts count="2">'
+            . '<font><sz val="10"/><color rgb="FF000000"/><name val="Calibri"/></font>'
+            . '<font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+            . '</fonts>'
+            . '<fills count="3">'
+            . '<fill><patternFill patternType="none"/></fill>'
+            . '<fill><patternFill patternType="gray125"/></fill>'
+            . '<fill><patternFill patternType="solid"><fgColor rgb="FF1D3A6D"/></patternFill></fill>'
+            . '</fills>'
+            . '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+            . '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+            . '<cellXfs count="2">'
+            . '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+            . '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="bottom"/></xf>'
+            . '</cellXfs>'
+            . '</styleSheet>';
+
+        $zip = new ZipArchive();
+        if ($zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
+            @unlink($sheetXmlPath);
+            throw new \RuntimeException('No se pudo crear el archivo Excel de compensaciones operativas.');
+        }
+
+        $zip->addFromString('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            . '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+            . '<Default Extension="xml" ContentType="application/xml"/>'
+            . '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+            . '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'
+            . '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+            . '</Types>');
+        $zip->addFromString('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>'
+            . '</Relationships>');
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+            . '<sheets><sheet name="Compensaciones" sheetId="1" r:id="rId1"/></sheets>'
+            . '</workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            . '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+            . '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'
+            . '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
+            . '</Relationships>');
+        $zip->addFromString('xl/styles.xml', $stylesXml);
+        $zip->addFile($sheetXmlPath, 'xl/worksheets/sheet1.xml');
+        $zip->close();
+        @unlink($sheetXmlPath);
     }
 
     /**

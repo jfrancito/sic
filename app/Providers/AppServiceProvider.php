@@ -25,7 +25,7 @@ class AppServiceProvider extends ServiceProvider
         //
         Schema::defaultStringLength(191);
         View::share('carpeta', '/sic');
-        View::share('version', '01.94');
+        View::share('version', '01.96');
         View::share('vapp', '2026.05.2026');
         Blade::componentNamespace('App\\View\\Components\\Form', 'form');
     }
