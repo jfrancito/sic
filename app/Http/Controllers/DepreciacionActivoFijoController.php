@@ -221,7 +221,7 @@ class DepreciacionActivoFijoController extends Controller
                 }
 
                 if ($request->input('asientos') === 'on') {
-                    $usuarioNom = trim((string) (Session::get('usuario')->nombre ?? Session::get('usuario')->name ?? Session::get('usuario')->id ?? 'SISTEMA'));
+                    $usuarioNom = mb_substr(trim((string) (Session::get('usuario')->id ?? Session::get('usuario')->name ?? Session::get('usuario')->nombre ?? 'SISTEMA')), 0, 20);
                     $ahora      = Carbon::now()->format('Ymd H:i:s');
 
                     $asientosId = $this->af_encontrar_cod_asiento(
@@ -557,6 +557,39 @@ class DepreciacionActivoFijoController extends Controller
             $asientoId = $this->siguienteCodAsiento('WEB.asientos');
             $monto     = (float) $af->monto;
 
+            $lineas = [
+                ['cta' => $ctaDebe, 'debe' => $monto, 'haber' => 0.0, 'linea' => 1],
+                ['cta' => $ctaHaber, 'debe' => 0.0, 'haber' => $monto, 'linea' => 2],
+            ];
+
+            $transDebeNro  = trim((string) ($ctaDebe->cuenta_contable_transferencia_debe ?? ''));
+            $transHaberNro = trim((string) ($ctaDebe->cuenta_contable_transferencia_haber ?? ''));
+            $totalAsiento  = $monto;
+
+            if ($transDebeNro !== '' && $transHaberNro !== '') {
+                $ctaTransDebe = DB::table('WEB.cuentacontables')
+                    ->where('nro_cuenta', '=', $transDebeNro)
+                    ->where('anio', '=', $anio)
+                    ->where('empresa_id', '=', $empresaId)
+                    ->first();
+                if (!$ctaTransDebe) {
+                    return ['error' => true, 'mensaje' => 'No existe cuenta DESTINO DEBE (' . $transDebeNro . ') para la cuenta ' . $af->cuenta_debe];
+                }
+
+                $ctaTransHaber = DB::table('WEB.cuentacontables')
+                    ->where('nro_cuenta', '=', $transHaberNro)
+                    ->where('anio', '=', $anio)
+                    ->where('empresa_id', '=', $empresaId)
+                    ->first();
+                if (!$ctaTransHaber) {
+                    return ['error' => true, 'mensaje' => 'No existe cuenta DESTINO HABER (' . $transHaberNro . ') para la cuenta ' . $af->cuenta_debe];
+                }
+
+                $lineas[] = ['cta' => $ctaTransDebe, 'debe' => $monto, 'haber' => 0.0, 'linea' => 3];
+                $lineas[] = ['cta' => $ctaTransHaber, 'debe' => 0.0, 'haber' => $monto, 'linea' => 4];
+                $totalAsiento = $monto * 2;
+            }
+
             $asiento = new Asiento();
             $asiento->COD_ASIENTO                  = $asientoId;
             $asiento->COD_EMPR                     = $empresaId;
@@ -572,8 +605,8 @@ class DepreciacionActivoFijoController extends Controller
             $asiento->COD_CATEGORIA_MONEDA         = 'MON0000000000001';
             $asiento->TXT_CATEGORIA_MONEDA         = 'SOLES';
             $asiento->CAN_TIPO_CAMBIO              = $tipoCambio;
-            $asiento->CAN_TOTAL_DEBE               = $monto;
-            $asiento->CAN_TOTAL_HABER              = $monto;
+            $asiento->CAN_TOTAL_DEBE               = $totalAsiento;
+            $asiento->CAN_TOTAL_HABER              = $totalAsiento;
             $asiento->IND_EXTORNO                  = 0;
             $asiento->IND_ANULADO                  = 0;
             $asiento->TXT_TIPO_REFERENCIA          = 'DEPRECIACION';
@@ -586,10 +619,7 @@ class DepreciacionActivoFijoController extends Controller
             $asiento->COND_ASIENTO                 = 'DEPRECIACIÓN';
             $asiento->save();
 
-            foreach ([
-                ['cta' => $ctaDebe, 'debe' => $monto, 'haber' => 0.0, 'linea' => 1],
-                ['cta' => $ctaHaber, 'debe' => 0.0, 'haber' => $monto, 'linea' => 2],
-            ] as $lin) {
+            foreach ($lineas as $lin) {
                 $mov = new AsientoMovimiento();
                 $mov->COD_ASIENTO_MOVIMIENTO = $this->siguienteCodAsientoMov('WEB.asientomovimientos');
                 $mov->COD_EMPR               = $empresaId;
