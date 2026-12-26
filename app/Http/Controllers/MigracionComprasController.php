@@ -159,13 +159,13 @@ class MigracionComprasController extends Controller
                 $nrodoc   = trim((string) ($primeraFila['nrodoc'] ?? ''));
                 $docref   = trim((string) ($primeraFila['docref'] ?? ''));
                 $nroref   = trim((string) ($primeraFila['nroref'] ?? ''));
-                $fvenci   = trim((string) ($primeraFila['fvenci'] ?? '1901-01-01')) ?: '1901-01-01';
+                $fvenci   = $this->normalizarFechaSqlServer($primeraFila['fvenci'] ?? null);
                 $idrefe   = trim((string) ($primeraFila['idrefe'] ?? ''));
                 $nomref   = trim((string) ($primeraFila['nomref'] ?? ''));
                 $rucref   = trim((string) ($primeraFila['rucref'] ?? ''));
                 $moneda   = trim((string) ($primeraFila['moneda'] ?? 'S'));
                 $tipcam   = (float) ($primeraFila['tipcam'] ?? 0);
-                $detfec   = trim((string) ($primeraFila['detfec'] ?? '1901-01-01')) ?: '1901-01-01';
+                $detfec   = $this->normalizarFechaSqlServer($primeraFila['detfec'] ?? null);
                 $detnro   = trim((string) ($primeraFila['detnro'] ?? ''));
                 $detimp   = (float) ($primeraFila['detimp'] ?? 0);
                 $dettas   = (float) ($primeraFila['dettas'] ?? 0);
@@ -413,6 +413,43 @@ class MigracionComprasController extends Controller
             true,
             'La importación de compras finalizó con éxito. Se procesaron ' . $totalComprobantes . ' comprobante(s).'
         );
+    }
+
+    /**
+     * Normaliza fechas provenientes de Excel/CSV al formato YYYYMMDD seguro para SQL Server.
+     */
+    private function normalizarFechaSqlServer($valor, string $default = '19010101'): string
+    {
+        $texto = trim((string) ($valor ?? ''));
+        if ($texto === '') {
+            return $default;
+        }
+
+        if (is_numeric($texto)) {
+            $dias = (int) floor((float) $texto);
+            if ($dias > 0 && $dias < 100000) {
+                return Carbon::create(1899, 12, 30)->addDays($dias)->format('Ymd');
+            }
+            if (strlen($texto) === 8) {
+                try {
+                    return Carbon::createFromFormat('Ymd', $texto)->format('Ymd');
+                } catch (\Throwable $e) {
+                }
+            }
+        }
+
+        foreach (['d/m/Y', 'd-m-Y', 'Y-m-d', 'Y/m/d', 'Ymd'] as $formato) {
+            try {
+                return Carbon::createFromFormat($formato, $texto)->format('Ymd');
+            } catch (\Throwable $e) {
+            }
+        }
+
+        try {
+            return Carbon::parse($texto)->format('Ymd');
+        } catch (\Throwable $e) {
+            return $default;
+        }
     }
 
     public function actionDescargarFormatoComprasMigracion()
