@@ -25,7 +25,9 @@ class DescargarReporteEcuacionCostoCommand extends Command
                             {--hasta= : Fecha fin DD-MM-YYYY o YYYY-MM-DD (opcional, default 31-08-año actual)}
                             {--empresa= : Código o nombre de empresa (opcional, por defecto procesa Internacional y Comercial)}
                             {--centro= : Centro específico a filtrar (opcional)}
-                            {--output= : Carpeta de destino personalizada donde guardar los archivos .xls}';
+                            {--output= : Carpeta de destino personalizada donde guardar los archivos .xls}
+                            {--dropbox-dir= : Ruta base destino Dropbox/UNC (sobrescribe REPORTES_DROPBOX_BASE_PATH)}
+                            {--no-sync : Omite la copia automática hacia la carpeta de Dropbox en 10.1.0.201}';
 
     protected $description = 'Descarga masiva de reportes de Ecuación Costo Venta en Excel por Centro';
 
@@ -58,6 +60,8 @@ class DescargarReporteEcuacionCostoCommand extends Command
         $totalExitosos      = 0;
         $totalOmitidos      = 0;
         $totalErrores       = 0;
+        $fechaCarpeta       = date('Ymd');
+        $archivosGenerados  = [];
 
         $this->info('==========================================================================');
         $this->info(' INICIANDO DESCARGA MASIVA DE ECUACIÓN COSTO VENTA (EXCEL)');
@@ -97,6 +101,7 @@ class DescargarReporteEcuacionCostoCommand extends Command
                     $this->line('   -> [2/2] Generando y guardando archivo Excel .xls...');
                     $this->escribirExcelEcuacion($filePath, $data);
 
+                    $archivosGenerados[] = $filePath;
                     $totalExitosos++;
                     $duration = round(microtime(true) - $startTime, 2);
                     $this->info("   [OK] Guardado con éxito: {$fileName}.xls ({$duration}s)");
@@ -110,6 +115,9 @@ class DescargarReporteEcuacionCostoCommand extends Command
             }
         }
 
+        $subcarpeta = (string) config('reportes_costos.subcarpetas.ecuacion_costo', 'reportes_ecuacion_costo_venta');
+        $resSync    = $this->dr_sincronizar_dropbox($archivosGenerados, $subcarpeta, $fechaCarpeta);
+
         $this->line('');
         $this->info('==========================================================================');
         $this->info(' DESCARGA MASIVA DE ECUACIÓN COSTO VENTA FINALIZADA');
@@ -118,9 +126,12 @@ class DescargarReporteEcuacionCostoCommand extends Command
         $this->info(" Omitidos (Sin Data): {$totalOmitidos}");
         $this->info(" Con Errores       : {$totalErrores}");
         $this->info(" Archivos en       : {$outputFolder}");
+        if (!empty($resSync['destino'])) {
+            $this->info(' Destino Dropbox   : ' . $resSync['destino']);
+        }
         $this->info('==========================================================================');
 
-        return $totalErrores > 0 ? self::FAILURE : self::SUCCESS;
+        return ($totalErrores > 0 || ($resSync['errores'] ?? 0) > 0) ? self::FAILURE : self::SUCCESS;
     }
 
     /** Determina si la Ecuación Costo Venta tiene al menos un monto distinto de cero. */

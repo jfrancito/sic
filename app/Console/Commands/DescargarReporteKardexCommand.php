@@ -28,7 +28,9 @@ class DescargarReporteKardexCommand extends Command
                             {--centro= : Centro específico a filtrar (opcional, por defecto TOD)}
                             {--proceso= : Proceso/Tipo Kardex específico a filtrar (opcional, default todos)}
                             {--tipo=PRT : Tipo de Kardex (default PRT)}
-                            {--output= : Carpeta de destino personalizada donde guardar los archivos .xls}';
+                            {--output= : Carpeta de destino personalizada donde guardar los archivos .xls}
+                            {--dropbox-dir= : Ruta base destino Dropbox/UNC (sobrescribe REPORTES_DROPBOX_BASE_PATH)}
+                            {--no-sync : Omite la copia automática hacia la carpeta de Dropbox en 10.1.0.201}';
 
     protected $description = 'Descarga masiva de reportes de Kardex en Excel por cada Proceso y Centro';
 
@@ -114,6 +116,8 @@ class DescargarReporteKardexCommand extends Command
         $totalExitosos      = 0;
         $totalOmitidos      = 0;
         $totalErrores       = 0;
+        $fechaCarpeta       = date('Ymd');
+        $archivosGenerados  = [];
 
         $this->info('==========================================================================');
         $this->info(' INICIANDO DESCARGA MASIVA DE REPORTES DE KARDEX (EXCEL)');
@@ -154,6 +158,7 @@ class DescargarReporteKardexCommand extends Command
                             $this->line('   -> [2/2] Generando y guardando archivo Excel .xls (Materiales Auxiliares)...');
                             $this->escribirExcelMatAux($filePath, $dataMat);
 
+                            $archivosGenerados[] = $filePath;
                             $totalExitosos++;
                             $duration = round(microtime(true) - $startTime, 2);
                             $this->info("   [OK] Guardado con éxito: {$fileName}.xls ({$duration}s)");
@@ -178,6 +183,7 @@ class DescargarReporteKardexCommand extends Command
                         $this->line("   -> [2/2] Generando y guardando archivo Excel .xls ({$cantHojas} hojas)...");
                         $this->escribirExcelKardex($filePath, $dataKx);
 
+                        $archivosGenerados[] = $filePath;
                         $totalExitosos++;
                         $duration = round(microtime(true) - $startTime, 2);
                         $this->info("   [OK] Guardado con éxito: {$fileName}.xls ({$duration}s)");
@@ -192,6 +198,9 @@ class DescargarReporteKardexCommand extends Command
             }
         }
 
+        $subcarpeta = (string) config('reportes_costos.subcarpetas.kardex', 'reportes_kardex');
+        $resSync    = $this->dr_sincronizar_dropbox($archivosGenerados, $subcarpeta, $fechaCarpeta);
+
         $this->line('');
         $this->info('==========================================================================');
         $this->info(' DESCARGA MASIVA DE REPORTES DE KARDEX FINALIZADA');
@@ -200,9 +209,12 @@ class DescargarReporteKardexCommand extends Command
         $this->info(" Omitidos (Sin Data): {$totalOmitidos}");
         $this->info(" Con Errores       : {$totalErrores}");
         $this->info(" Archivos en       : {$outputFolder}");
+        if (!empty($resSync['destino'])) {
+            $this->info(' Destino Dropbox   : ' . $resSync['destino']);
+        }
         $this->info('==========================================================================');
 
-        return $totalErrores > 0 ? self::FAILURE : self::SUCCESS;
+        return ($totalErrores > 0 || ($resSync['errores'] ?? 0) > 0) ? self::FAILURE : self::SUCCESS;
     }
 
     /** Escribe el libro multi-hoja de Kardex: 1 hoja por producto + SOLES/KG o RESUMEN. */
