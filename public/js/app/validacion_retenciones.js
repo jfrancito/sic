@@ -195,12 +195,26 @@ $(function () {
         const pct = tot > 0 ? ((kpi.total_correctos / tot) * 100).toFixed(1) : '0.0';
 
         $('#kpiValidacionRet').removeClass('d-none').html(
-            '<div class="col-12 col-sm-6 col-lg-3"><div class="sic-kpi-grad sic-kpi-grad-blue"><div class="sic-kpi-lbl">Total Retenciones</div><div class="sic-kpi-val">' + tot.toLocaleString() + '</div><div class="sic-kpi-sub">Monto Total: S/ ' + fmt2(kpi.total_monto_retenciones) + '</div><i class="ri-receipt-line sic-kpi-icon"></i></div></div>' +
-            '<div class="col-12 col-sm-6 col-lg-3"><div class="sic-kpi-grad sic-kpi-grad-green"><div class="sic-kpi-lbl">Asientos Correctos</div><div class="sic-kpi-val">' + kpi.total_correctos.toLocaleString() + '</div><div class="sic-kpi-sub">' + pct + '% de conformidad total</div><i class="ri-checkbox-circle-line sic-kpi-icon"></i></div></div>' +
-            '<div class="col-12 col-sm-4 col-lg-2"><div class="sic-kpi-grad sic-kpi-grad-red"><div class="sic-kpi-lbl">Sin Asiento</div><div class="sic-kpi-val">' + kpi.total_sin_asiento.toLocaleString() + '</div><div class="sic-kpi-sub">Pendientes de generar</div><i class="ri-error-warning-line sic-kpi-icon"></i></div></div>' +
-            '<div class="col-12 col-sm-4 col-lg-2"><div class="sic-kpi-grad sic-kpi-grad-purple"><div class="sic-kpi-lbl">Con Duplicados</div><div class="sic-kpi-val">' + kpi.total_duplicados.toLocaleString() + '</div><div class="sic-kpi-sub">Requieren depuración</div><i class="ri-file-copy-2-line sic-kpi-icon"></i></div></div>' +
-            '<div class="col-12 col-sm-4 col-lg-2"><div class="sic-kpi-grad sic-kpi-grad-orange"><div class="sic-kpi-lbl">Descuadrados / Dif.</div><div class="sic-kpi-val">' + kpi.total_descuadrados.toLocaleString() + '</div><div class="sic-kpi-sub">Diferencia de monto</div><i class="ri-scales-3-line sic-kpi-icon"></i></div></div>'
+            '<div class="col-12 col-sm-6 col-lg-3"><div class="sic-kpi-grad sic-kpi-grad-blue" data-kpi="todos" style="cursor:pointer;"><div class="sic-kpi-lbl">Total Retenciones</div><div class="sic-kpi-val">' + tot.toLocaleString() + '</div><div class="sic-kpi-sub">Monto Total: S/ ' + fmt2(kpi.total_monto_retenciones) + '</div><i class="ri-receipt-line sic-kpi-icon"></i></div></div>' +
+            '<div class="col-12 col-sm-6 col-lg-3"><div class="sic-kpi-grad sic-kpi-grad-green" data-kpi="correctos" style="cursor:pointer;"><div class="sic-kpi-lbl">Asientos Correctos</div><div class="sic-kpi-val">' + kpi.total_correctos.toLocaleString() + '</div><div class="sic-kpi-sub">' + pct + '% de conformidad total</div><i class="ri-checkbox-circle-line sic-kpi-icon"></i></div></div>' +
+            '<div class="col-12 col-sm-4 col-lg-2"><div class="sic-kpi-grad sic-kpi-grad-red" data-kpi="falta" style="cursor:pointer;"><div class="sic-kpi-lbl">Sin Asiento</div><div class="sic-kpi-val">' + kpi.total_sin_asiento.toLocaleString() + '</div><div class="sic-kpi-sub">Pendientes de generar</div><i class="ri-error-warning-line sic-kpi-icon"></i></div></div>' +
+            '<div class="col-12 col-sm-4 col-lg-2"><div class="sic-kpi-grad sic-kpi-grad-purple" data-kpi="duplicados" style="cursor:pointer;"><div class="sic-kpi-lbl">Con Duplicados</div><div class="sic-kpi-val">' + kpi.total_duplicados.toLocaleString() + '</div><div class="sic-kpi-sub">Requieren depuración</div><i class="ri-file-copy-2-line sic-kpi-icon"></i></div></div>' +
+            '<div class="col-12 col-sm-4 col-lg-2"><div class="sic-kpi-grad sic-kpi-grad-orange" data-kpi="descuadrados" style="cursor:pointer;"><div class="sic-kpi-lbl">Descuadrados / Dif.</div><div class="sic-kpi-val">' + kpi.total_descuadrados.toLocaleString() + '</div><div class="sic-kpi-sub">Diferencia de monto</div><i class="ri-scales-3-line sic-kpi-icon"></i></div></div>'
         );
+
+        $('#kpiValidacionRet').off('click', '.sic-kpi-grad').on('click', '.sic-kpi-grad', function () {
+            if (!tabla) return;
+            const tipo = $(this).data('kpi');
+            if (tipo === 'todos') { tabla.clearFilter(); return; }
+            tabla.setFilter(function (d) {
+                const est = String(d.ESTADO_VALIDACION || d.ESTADO || '').toUpperCase();
+                if (tipo === 'correctos') return est.includes('CORRECTO') || est === 'OK';
+                if (tipo === 'falta') return est.includes('FALTA') || est.includes('SIN_ASIENTO') || est.includes('SIN ASIENTO');
+                if (tipo === 'duplicados') return est.includes('DUPLICADO');
+                if (tipo === 'descuadrados') return est.includes('DESCUADRADO') || est.includes('DIF');
+                return true;
+            });
+        });
 
         $('#barraMasivaVR').removeClass('d-none');
         $('#lblTotalAnalizadosVR').text('Comprobantes de Retención Analizados: ' + tot + ' registro(s)');
@@ -427,6 +441,6 @@ $(function () {
         });
     });
 
-    // Carga inicial automática
-    buscarValidacion();
+    // Carga inicial automática deshabilitada (el usuario presiona Buscar)
+    // buscarValidacion();
 });

@@ -128,10 +128,7 @@
                 </div>
 
                 <div class="sic-modal-footer">
-                    <div class="sic-modal-footer-hint">
-                        <i class="bi bi-shield-check"></i> Los cambios se guardan directamente en <code>WEB.categoriaactivofijo</code>
-                    </div>
-                    <div class="sic-modal-footer-actions">
+                    <div class="sic-modal-footer-actions ms-auto">
                         <button type="button" class="sic-btn sic-btn-soft" data-bs-dismiss="modal">Cancelar</button>
                         <button type="submit" class="sic-btn sic-btn-save sic-btn-lg" id="btnGuardarCuentasModal">
                             <i class="bi bi-check2-circle"></i> Guardar Cambios

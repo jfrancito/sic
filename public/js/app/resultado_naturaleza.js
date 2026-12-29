@@ -28,7 +28,7 @@ $(function () {
 
     var tabla = sicCrearTabla('#tablaResultadoNaturaleza', {
         data: [],
-        layout: 'fitDataStretch',
+        layout: 'fitColumns',
         pagination: false,
         columns: [
             { title: 'ESTADO DE RESULTADOS POR NATURALEZA', field: 'TITULO', minWidth: 320, frozen: true },

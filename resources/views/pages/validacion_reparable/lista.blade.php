@@ -12,7 +12,6 @@
     </div>
     <ul class="breadcrumb-nav ps-0 mb-0 list-unstyled d-flex align-items-center">
         <li><a href="{{ url('/bienvenido') }}"><i class="material-symbols-outlined">home</i></a></li>
-        <li><span>Contabilidad</span></li>
         <li><span>Validación Reparables</span></li>
     </ul>
 </div>
@@ -42,11 +41,11 @@
 
             <div class="card-body">
                 <div class="row g-3 mb-4">
-                    <div class="col"><div class="p-3 rounded text-white js-kpi-vr" data-estado="TODOS" style="background:#1e293b;cursor:pointer;"><div class="small fw-semibold opacity-75">TOTAL ANALIZADOS</div><div class="fs-4 fw-bold" id="kpiVrTotal">0</div></div></div>
-                    <div class="col"><div class="p-3 rounded text-white js-kpi-vr" data-estado="CORRECTO" style="background:#10b981;cursor:pointer;"><div class="small fw-semibold opacity-75">CORRECTOS</div><div class="fs-4 fw-bold" id="kpiVrOk">0</div></div></div>
-                    <div class="col"><div class="p-3 rounded text-white js-kpi-vr" data-estado="DUPLICIDAD_GASTO" style="background:#ea580c;cursor:pointer;"><div class="small fw-semibold opacity-75">DUPLICIDAD GASTO</div><div class="fs-4 fw-bold" id="kpiVrDup">0</div></div></div>
-                    <div class="col"><div class="p-3 rounded text-white js-kpi-vr" data-estado="REVERSION_HUERFANA" style="background:#9333ea;cursor:pointer;"><div class="small fw-semibold opacity-75">REV. HUÉRFANAS</div><div class="fs-4 fw-bold" id="kpiVrRev">0</div></div></div>
-                    <div class="col"><div class="p-3 rounded text-white js-kpi-vr" data-estado="ASIENTOS_DUPLICADOS" style="background:#f59e0b;cursor:pointer;"><div class="small fw-semibold opacity-75">ASIENTOS DUPLICADOS</div><div class="fs-4 fw-bold" id="kpiVrAsDup">0</div></div></div>
+                    <div class="col"><div class="sic-kpi-grad sic-kpi-grad-blue js-kpi-vr" data-estado="TODOS" style="cursor:pointer;"><div class="sic-kpi-lbl">Total Analizados</div><div class="sic-kpi-val" id="kpiVrTotal">0</div><div class="sic-kpi-sub">Registros evaluados</div><i class="ri-receipt-line sic-kpi-icon"></i></div></div>
+                    <div class="col"><div class="sic-kpi-grad sic-kpi-grad-green js-kpi-vr" data-estado="CORRECTO" style="cursor:pointer;"><div class="sic-kpi-lbl">Correctos</div><div class="sic-kpi-val" id="kpiVrOk">0</div><div class="sic-kpi-sub">Sin observaciones</div><i class="ri-checkbox-circle-line sic-kpi-icon"></i></div></div>
+                    <div class="col"><div class="sic-kpi-grad sic-kpi-grad-red js-kpi-vr" data-estado="DUPLICIDAD_GASTO" style="cursor:pointer;"><div class="sic-kpi-lbl">Duplicidad Gasto</div><div class="sic-kpi-val" id="kpiVrDup">0</div><div class="sic-kpi-sub">Requieren revisión</div><i class="ri-error-warning-line sic-kpi-icon"></i></div></div>
+                    <div class="col"><div class="sic-kpi-grad sic-kpi-grad-purple js-kpi-vr" data-estado="REVERSION_HUERFANA" style="cursor:pointer;"><div class="sic-kpi-lbl">Rev. Huérfanas</div><div class="sic-kpi-val" id="kpiVrRev">0</div><div class="sic-kpi-sub">Sin origen asociado</div><i class="ri-file-copy-2-line sic-kpi-icon"></i></div></div>
+                    <div class="col"><div class="sic-kpi-grad sic-kpi-grad-orange js-kpi-vr" data-estado="ASIENTOS_DUPLICADOS" style="cursor:pointer;"><div class="sic-kpi-lbl">Asientos Duplicados</div><div class="sic-kpi-val" id="kpiVrAsDup">0</div><div class="sic-kpi-sub">Requieren depuración</div><i class="ri-scales-3-line sic-kpi-icon"></i></div></div>
                 </div>
 
                 <div class="sic-form-section mb-4">

@@ -33,6 +33,7 @@ $(function () {
         // # | ACTIVO | ASIGNADO | FECHA_DEPRECIACION | BASE_CALCULO | DEPRECIACION | [Checkbox]
         tabla = sicCrearTabla('#tablaDepreciacionAF', {
             data: datos,
+            layout: 'fitColumns',
             placeholder: 'No hay activos fijos pendientes de depreciación.',
             columns: [
                 { title: '#', field: 'item', width: 58, hozAlign: 'center', headerHozAlign: 'center' },

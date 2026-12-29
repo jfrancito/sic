@@ -20,7 +20,7 @@ $(function () {
 
     var tabla = sicCrearTabla('#tablaSituacionFinanciera', {
         data: [],
-        layout: 'fitDataStretch',
+        layout: 'fitColumns',
         pagination: false,
         columns: [
             { title: 'ESTADO DE SITUACIÓN FINANCIERA', field: 'TITULO', minWidth: 320, frozen: true },

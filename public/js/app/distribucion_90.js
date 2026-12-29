@@ -157,10 +157,10 @@ $(function () {
                 title: cNom,
                 cssClass: grpCls,
                 columns: [
-                    { title: 'MP',    field: 'c_' + cId + '_mp',    width: 105, hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(false) },
-                    { title: 'MO',    field: 'c_' + cId + '_mo',    width: 105, hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(false) },
-                    { title: 'CIF',   field: 'c_' + cId + '_cif',   width: 105, hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(false) },
-                    { title: 'TOTAL', field: 'c_' + cId + '_total', width: 118, hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(true) }
+                    { title: 'MP',    field: 'c_' + cId + '_mp',    minWidth: 90,  widthGrow: 1,   hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(false) },
+                    { title: 'MO',    field: 'c_' + cId + '_mo',    minWidth: 90,  widthGrow: 1,   hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(false) },
+                    { title: 'CIF',   field: 'c_' + cId + '_cif',   minWidth: 90,  widthGrow: 1,   hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(false) },
+                    { title: 'TOTAL', field: 'c_' + cId + '_total', minWidth: 100, widthGrow: 1.1, hozAlign: 'right', headerSort: false, cssClass: 'sic-num ' + subCls, formatter: fmtCeldaCentro(true) }
                 ]
             });
         });
@@ -168,10 +168,10 @@ $(function () {
         cols.push({
             title: 'TOTAL GENERAL',
             columns: [
-                { title: 'MP',    field: 'tot_mp',    width: 115, hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(false) },
-                { title: 'MO',    field: 'tot_mo',    width: 115, hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(false) },
-                { title: 'CIF',   field: 'tot_cif',   width: 115, hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(false) },
-                { title: 'TOTAL', field: 'tot_total', width: 140, hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(true) }
+                { title: 'MP',    field: 'tot_mp',    minWidth: 95,  widthGrow: 1,   hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(false) },
+                { title: 'MO',    field: 'tot_mo',    minWidth: 95,  widthGrow: 1,   hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(false) },
+                { title: 'CIF',   field: 'tot_cif',   minWidth: 95,  widthGrow: 1,   hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(false) },
+                { title: 'TOTAL', field: 'tot_total', minWidth: 115, widthGrow: 1.2, hozAlign: 'right', headerSort: false, cssClass: 'sic-num fw-bold', formatter: fmtCeldaGeneral(true) }
             ]
         });
 
@@ -230,7 +230,7 @@ $(function () {
             pagination: false,
             height: 'auto',
             maxHeight: '46vh',
-            layout: 'fitDataStretch',
+            layout: 'fitColumns',
             rowFormatter: function (row) {
                 var d  = row.getData() || {};
                 var el = row.getElement();
@@ -272,7 +272,8 @@ $(function () {
             cols.push({
                 title: proc,
                 field: 'p_' + idx,
-                width: 140,
+                minWidth: 120,
+                widthGrow: 1,
                 hozAlign: 'right',
                 cssClass: 'sic-num',
                 bottomCalc: 'sum',
@@ -292,7 +293,8 @@ $(function () {
         cols.push({
             title: 'Total Servicio',
             field: 'total',
-            width: 155,
+            minWidth: 135,
+            widthGrow: 1.1,
             hozAlign: 'right',
             cssClass: 'sic-num sic-d90-col-total',
             bottomCalc: 'sum',
@@ -320,7 +322,7 @@ $(function () {
             data: dataRows,
             pagination: false,
             height: '52vh',
-            layout: 'fitDataStretch',
+            layout: 'fitColumns',
             columns: cols
         });
     }
