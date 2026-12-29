@@ -6,6 +6,9 @@ use App\Models\ProcesarKardex;
 use App\Traits\GeneralesTraits;
 use App\Traits\ProcesarKardex\CostoCascaraTraits;
 use App\Traits\ProcesarKardex\GestionHistoricoKardexTrait;
+use App\Traits\ProcesarKardex\KardexGastosVinculadosTraits;
+use App\Traits\ProcesarKardex\KardexTransferenciaLocalTraits;
+use App\Traits\ProcesarKardex\KardexTransitoTemporalTraits;
 use App\Traits\ProcesarKardex\ProcesarKardexHelpersTrait;
 use App\Traits\ProcesarKardex\ProcesarKardexMotorTrait;
 use App\Traits\ProcesarKardex\ValidacionCuentasPTTrait;
@@ -30,6 +33,9 @@ class ProcesarKardexController extends Controller
     use GestionHistoricoKardexTrait;
     use ValidacionCuentasPTTrait;
     use CostoCascaraTraits;
+    use KardexGastosVinculadosTraits;
+    use KardexTransferenciaLocalTraits;
+    use KardexTransitoTemporalTraits;
     use ProcesarKardexMotorTrait;
 
     private const OPCION_ID = '1CIX00000336';
@@ -670,6 +676,97 @@ class ProcesarKardexController extends Controller
                 'error'      => $e->getMessage(),
             ]);
             return $this->gn_error_respuesta($e, 'Error al guardar la asignación en Cif_Produccion');
+        }
+    }
+
+    /**
+     * Elimina los registros de una cuenta Clase 90 en dbo.Cif_Produccion para una empresa y periodo,
+     * cuando a criterio del usuario no corresponde mantenerlos (ej. Saldo Contable = 0.00).
+     */
+    public function actionAjaxEliminarCif(Request $request)
+    {
+        $acceso = $this->pk_verificar_acceso('modificar', (string) $request->input('idopcion', ''), true);
+        if ($acceso !== 'true') {
+            return $acceso;
+        }
+
+        $codEmpr = trim((string) $request->input('cod_empr', ''));
+        $cuenta  = trim((string) $request->input('cuenta', ''));
+
+        try {
+            $validated = $request->validate([
+                'cod_empr' => 'required|string',
+                'anio'     => 'required|integer|min:2020|max:2100',
+                'mes'      => 'required|integer|min:1|max:12',
+                'cuenta'   => 'required|string',
+            ]);
+
+            $codEmpr = trim((string) $validated['cod_empr']);
+            $anio    = (int) $validated['anio'];
+            $mes     = (int) $validated['mes'];
+            $cuenta  = trim((string) $validated['cuenta']);
+
+            if (!str_starts_with($cuenta, '90')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Solo se permite eliminar cuentas de la Clase 90 en Cif_Produccion.',
+                    'data'    => null,
+                ], 422);
+            }
+
+            $fechainicio = sprintf('%04d-%02d-01', $anio, $mes);
+            $fechafin    = date('Y-m-t', strtotime($fechainicio));
+
+            $resumen = DB::connection('sqlsrv')->selectOne("
+                SELECT COUNT(*) AS cant, ISNULL(SUM(saldo), 0) AS total_saldo
+                FROM dbo.Cif_Produccion WITH (NOLOCK)
+                WHERE COD_EMPR = ?
+                  AND FEC_PERIODO BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+                  AND LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) = ?
+            ", [$codEmpr, $fechainicio, $fechafin, $cuenta]);
+
+            $cant       = $resumen ? (int) $resumen->cant : 0;
+            $totalSaldo = $resumen ? floatval($resumen->total_saldo) : 0.00;
+
+            if ($cant === 0) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "No se encontraron registros en Cif_Produccion para la cuenta {$cuenta} en el periodo {$anio}-" . sprintf('%02d', $mes) . '.',
+                    'data'    => null,
+                ], 422);
+            }
+
+            $eliminados = 0;
+            DB::connection('sqlsrv')->transaction(function () use ($codEmpr, $fechainicio, $fechafin, $cuenta, &$eliminados) {
+                $eliminados = DB::connection('sqlsrv')->affectingStatement("
+                    DELETE FROM dbo.Cif_Produccion
+                    WHERE COD_EMPR = ?
+                      AND FEC_PERIODO BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+                      AND LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) = ?
+                ", [$codEmpr, $fechainicio, $fechafin, $cuenta]);
+            });
+
+            return response()->json([
+                'success' => true,
+                'message' => "Se eliminaron {$eliminados} registro(s) en Cif_Produccion para la cuenta {$cuenta} por un total de S/ " . number_format($totalSaldo, 2) . '.',
+                'data'    => [
+                    'cuenta'          => $cuenta,
+                    'anio'            => $anio,
+                    'mes'             => $mes,
+                    'eliminados'      => $eliminados,
+                    'monto_eliminado' => round($totalSaldo, 2),
+                ],
+            ]);
+        } catch (ValidationException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Error al eliminar registros en Cif_Produccion', [
+                'empresa_id' => $codEmpr,
+                'usuario_id' => Session::get('usuario')->id ?? '',
+                'cuenta'     => $cuenta,
+                'error'      => $e->getMessage(),
+            ]);
+            return $this->gn_error_respuesta($e, 'Error al eliminar registros en Cif_Produccion');
         }
     }
 

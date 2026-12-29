@@ -207,9 +207,7 @@ trait CostoProduccionVs90Traits
             } elseif ($nroCuenta === '902232') {
                 $colCostoCalc = $deprMap['maquinaria-leasing'] ?? 0.0;
             } elseif ($nroCuenta === '902233') {
-                $colCostoCalc = $deprMap['edificaciones produccion']
-                    ?? ($deprMap['depreciación de edificaciones-produc']
-                    ?? ($deprMap['edificaciones'] ?? 0.0));
+                $colCostoCalc = $this->cp90_depreciacion_edificaciones_produccion($deprMap);
             } elseif ($nroCuenta === '902234') {
                 $colCostoCalc = $deprMap['maquinaria y equipo de explotacion - prod']
                     ?? ($deprMap['maquinaria y equipo - prod']
@@ -252,12 +250,32 @@ trait CostoProduccionVs90Traits
                 'diferencia'            => $diferencia,
                 'diferencia_calc_prorr' => $difCalcProrr,
             ];
+        }
 
-            $totales['saldo_contable']        += $saldoContable;
-            $totales['costo_calculado']       += round($colCostoCalc, 4);
-            $totales['costo_prorrateado']     += $colCostoProrr;
-            $totales['diferencia']            += $diferencia;
-            $totales['diferencia_calc_prorr'] += $difCalcProrr;
+        // 12. Incorporar cuentas 90* con costo operativo/prorrateado sin movimiento en Balance (paridad exacta con meta)
+        $filas = $this->cp90_completar_cuentas_sin_saldo_contable(
+            $filas,
+            $empresaId,
+            $anio,
+            $fechainicio,
+            $fechafin,
+            $cifMap,
+            $deprMap,
+            $costoProrrateadoCpdMap,
+            $totalSueldo,
+            $totalKardex,
+            $totalMateriales,
+            $totalEnvases,
+            $totalBobinas
+        );
+
+        // 13. Recalcular totales finales sobre todas las filas (Balance + operativas sin saldo contable)
+        foreach ($filas as $f) {
+            $totales['saldo_contable']        += (float) $f['saldo_contable'];
+            $totales['costo_calculado']       += (float) $f['costo_calculado'];
+            $totales['costo_prorrateado']     += (float) $f['costo_prorrateado'];
+            $totales['diferencia']            += (float) $f['diferencia'];
+            $totales['diferencia_calc_prorr'] += (float) $f['diferencia_calc_prorr'];
         }
 
         foreach ($totales as $k => $v) {
@@ -270,6 +288,160 @@ trait CostoProduccionVs90Traits
             'fechainicio' => $fechainicio,
             'fechafin'    => $fechafin,
         ];
+    }
+
+    /**
+     * Suma la depreciación de Edificaciones de Producción (cuenta 902233) consolidando
+     * la clasificación histórica ('Edificaciones Produccion') y la vigente ('Edificaciones').
+     */
+    private function cp90_depreciacion_edificaciones_produccion(array $deprMap): float
+    {
+        return (float) ($deprMap['edificaciones produccion'] ?? 0.0)
+             + (float) ($deprMap['depreciación de edificaciones-produc'] ?? 0.0)
+             + (float) ($deprMap['edificaciones'] ?? 0.0);
+    }
+
+    /**
+     * Incorpora cuentas Clase 90 que tienen costo operativo o prorrateado != 0
+     * pero no aparecen en el Balance de Comprobación (Saldo Contable = 0.00),
+     * garantizando paridad exacta con completarCuentasOperativasSinSaldoContable() de meta.
+     */
+    private function cp90_completar_cuentas_sin_saldo_contable(
+        array $filas,
+        string $empresaId,
+        string $anio,
+        string $fechainicio,
+        string $fechafin,
+        array $cifMap,
+        array $deprMap,
+        array $costoProrrateadoCpdMap,
+        float $totalSueldo,
+        float $totalKardex,
+        float $totalMateriales,
+        float $totalEnvases,
+        float $totalBobinas
+    ): array {
+        $existentes = [];
+        foreach ($filas as $f) {
+            $existentes[trim((string) $f['nro_cuenta'])] = true;
+        }
+
+        $operativoFijo = [
+            '902111' => $totalSueldo,
+            '901111' => $totalKardex,
+            '901121' => $totalMateriales,
+            '901124' => $totalEnvases,
+            '901125' => $totalBobinas,
+            '902232' => (float) ($deprMap['maquinaria-leasing'] ?? 0.0),
+            '902233' => $this->cp90_depreciacion_edificaciones_produccion($deprMap),
+            '902234' => (float) ($deprMap['maquinaria y equipo de explotacion - prod']
+                ?? ($deprMap['maquinaria y equipo - prod']
+                ?? ($deprMap['maq y equipo explotacion'] ?? 0.0))),
+            '902237' => (float) ($deprMap['equipos diversos - prod']
+                ?? ($deprMap['equipos diversos - otros']
+                ?? ($deprMap['equipos diversos - procesamiento'] ?? 0.0))),
+            '902238' => (float) ($deprMap['software - prod'] ?? 0.0),
+        ];
+
+        $candidatas = array_unique(array_merge(
+            array_keys($cifMap),
+            array_keys($costoProrrateadoCpdMap),
+            array_keys($operativoFijo)
+        ));
+
+        $faltantes = [];
+        foreach ($candidatas as $cta) {
+            $cta = trim((string) $cta);
+            if ($cta === '' || !str_starts_with($cta, '90') || isset($existentes[$cta])) {
+                continue;
+            }
+
+            $colCostoCalc  = array_key_exists($cta, $operativoFijo)
+                ? (float) $operativoFijo[$cta]
+                : (float) ($cifMap[$cta] ?? 0.0);
+            $colCostoProrr = isset($costoProrrateadoCpdMap[$cta])
+                ? round((float) $costoProrrateadoCpdMap[$cta], 4)
+                : 0.0;
+
+            if (abs($colCostoCalc) < 0.001 && abs($colCostoProrr) < 0.001) {
+                continue;
+            }
+
+            $faltantes[$cta] = [
+                'costo_calculado'   => round($colCostoCalc, 4),
+                'costo_prorrateado' => $colCostoProrr,
+            ];
+        }
+
+        if (empty($faltantes)) {
+            return $filas;
+        }
+
+        $ctasLista    = array_keys($faltantes);
+        $placeholders = implode(',', array_fill(0, count($ctasLista), '?'));
+        $nombresMap   = [];
+
+        $rowsCta = DB::connection('sqlsrv')->select("
+            SELECT LTRIM(RTRIM(nro_cuenta)) AS nro_cuenta, MAX(LTRIM(RTRIM(nombre))) AS nombre
+            FROM WEB.cuentacontables WITH (NOLOCK)
+            WHERE empresa_id = ? AND anio = ? AND LTRIM(RTRIM(nro_cuenta)) IN ($placeholders)
+            GROUP BY LTRIM(RTRIM(nro_cuenta))
+        ", array_merge([$empresaId, (int) $anio], $ctasLista));
+
+        foreach ($rowsCta as $rc) {
+            $nombresMap[trim((string) $rc->nro_cuenta)] = trim((string) $rc->nombre);
+        }
+
+        // Respaldo en dbo.Cif_Produccion si alguna cuenta no existiera en WEB.cuentacontables del año
+        $sinNombre = array_values(array_diff($ctasLista, array_keys($nombresMap)));
+        if (!empty($sinNombre)) {
+            $ph2        = implode(',', array_fill(0, count($sinNombre), '?'));
+            $rowsCifNom = DB::connection('sqlsrv')->select("
+                SELECT LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) AS nro_cuenta, MAX(LTRIM(RTRIM(nombre))) AS nombre
+                FROM dbo.Cif_Produccion WITH (NOLOCK)
+                WHERE COD_EMPR = ? AND FEC_PERIODO BETWEEN ? AND ? AND LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) IN ($ph2)
+                GROUP BY LTRIM(RTRIM(TXT_CUENTA_CONTABLE))
+            ", array_merge([$empresaId, $fechainicio, $fechafin], $sinNombre));
+
+            foreach ($rowsCifNom as $rn) {
+                $nom = trim((string) ($rn->nombre ?? ''));
+                if ($nom !== '') {
+                    $nombresMap[trim((string) $rn->nro_cuenta)] = $nom;
+                }
+            }
+        }
+
+        foreach ($faltantes as $cta => $vals) {
+            $colCostoCalc  = $vals['costo_calculado'];
+            $colCostoProrr = $vals['costo_prorrateado'];
+            $saldoContable = 0.0;
+
+            $diferencia = round($saldoContable - $colCostoCalc, 4);
+            if (abs($diferencia) < 0.001) {
+                $diferencia = 0.0;
+            }
+
+            $difCalcProrr = round($colCostoCalc - $colCostoProrr, 4);
+            if (abs($difCalcProrr) < 0.001) {
+                $difCalcProrr = 0.0;
+            }
+
+            $filas[] = [
+                'nro_cuenta'            => $cta,
+                'nombre'                => $nombresMap[$cta] ?? 'Cuenta sin asiento contable',
+                'saldo_contable'        => $saldoContable,
+                'costo_calculado'       => $colCostoCalc,
+                'costo_prorrateado'     => $colCostoProrr,
+                'diferencia'            => $diferencia,
+                'diferencia_calc_prorr' => $difCalcProrr,
+            ];
+        }
+
+        usort($filas, static function (array $a, array $b): int {
+            return strcmp(trim((string) $a['nro_cuenta']), trim((string) $b['nro_cuenta']));
+        });
+
+        return $filas;
     }
 
     /** Mapea web.costo_produccion_detalle por cuenta contable (exacto a obtenerCostoCalculadoPorCuenta de meta). */
@@ -433,7 +605,7 @@ trait CostoProduccionVs90Traits
 
         // Asignar depreciación proporcionalmente a cuentas 90223X
         $deprLea = (float) ($deprMap['maquinaria-leasing'] ?? 0.0);
-        $deprEdi = (float) ($deprMap['edificaciones produccion'] ?? ($deprMap['depreciación de edificaciones-produc'] ?? ($deprMap['edificaciones'] ?? 0.0)));
+        $deprEdi = $this->cp90_depreciacion_edificaciones_produccion($deprMap);
         $deprMaq = (float) ($deprMap['maquinaria y equipo de explotacion - prod'] ?? ($deprMap['maquinaria y equipo - prod'] ?? ($deprMap['maq y equipo explotacion'] ?? 0.0)));
         $deprDiv = (float) ($deprMap['equipos diversos - prod'] ?? ($deprMap['equipos diversos - otros'] ?? ($deprMap['equipos diversos - procesamiento'] ?? 0.0)));
         $deprSof = (float) ($deprMap['software - prod'] ?? 0.0);

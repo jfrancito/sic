@@ -8,6 +8,9 @@ use App\Traits\ProcesarKardex\CostoMaquilaTraits;
 use App\Traits\ProcesarKardex\CostoProduccionRecalculoCostoServTraits;
 use App\Traits\ProcesarKardex\CostoProduccionRecalculoTraits;
 use App\Traits\ProcesarKardex\GestionHistoricoKardexTrait;
+use App\Traits\ProcesarKardex\KardexGastosVinculadosTraits;
+use App\Traits\ProcesarKardex\KardexTransferenciaLocalTraits;
+use App\Traits\ProcesarKardex\KardexTransitoTemporalTraits;
 use App\Traits\ProcesarKardex\ProcesarKardexHelpersTrait;
 use App\Traits\ProcesarKardex\ProcesarKardexMotorTrait;
 use Carbon\Carbon;
@@ -29,6 +32,9 @@ class ProcesarKardexFondoCommand extends Command
     use CostoMaquilaTraits;
     use CostoProduccionRecalculoTraits;
     use CostoProduccionRecalculoCostoServTraits;
+    use KardexGastosVinculadosTraits;
+    use KardexTransferenciaLocalTraits;
+    use KardexTransitoTemporalTraits;
     use ProcesarKardexMotorTrait;
 
     protected $signature   = 'kardex:procesar-fondo {id}';

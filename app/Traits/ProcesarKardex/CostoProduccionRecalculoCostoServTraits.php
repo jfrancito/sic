@@ -66,25 +66,30 @@ trait CostoProduccionRecalculoCostoServTraits
         // No considerar la Materia Prima (MPR) en ningún caso para la distribución del costo de servicios
         $extra_where = " AND t1.tipo_det <> 'MPR'";
 
-        // Obtener el costo total del proceso en el mes de la corrida anterior
-        $costo_proc_row = DB::connection('sqlsrv')->select("
-            SELECT SUM(t1.valor) as total
-            FROM WEB.costo_produccion_calculado(NOLOCK) t1
-            INNER JOIN (
-                SELECT DISTINCT(COD_PRODUCCION) 
-                FROM dbo.tb_DatosKardex(NOLOCK) 
-                WHERE COD_EMPR = ? AND COD_CENTRO = ? 
-                  AND FEC_EMISION BETWEEN ? AND ? AND proceso = ?
-            ) as t2 ON t1.produccion_id = t2.COD_PRODUCCION
-            WHERE t1.activo = 1 {$extra_where}
-        ", [$cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso]);
-        $costo_produccion_total = !empty($costo_proc_row) ? floatval($costo_proc_row[0]->total) : 0.00;
+        // Obtener el costo total del proceso en el mes de la corrida anterior (cacheado por empresa/centro/periodo/proceso)
+        static $costo_proc_total_cache = [];
+        $cacheKeyProcTot = "{$cod_empr}|{$cod_centro}|{$fecha_ini}|{$fecha_fin}|{$codProceso}";
+        if (!array_key_exists($cacheKeyProcTot, $costo_proc_total_cache)) {
+            $costo_proc_row = DB::connection('sqlsrv')->select("
+                SELECT SUM(t1.valor) as total
+                FROM WEB.costo_produccion_calculado(NOLOCK) t1
+                INNER JOIN (
+                    SELECT DISTINCT(COD_PRODUCCION) 
+                    FROM dbo.tb_DatosKardex(NOLOCK) 
+                    WHERE COD_EMPR = CAST(? AS CHAR(16)) AND COD_CENTRO = CAST(? AS CHAR(16))
+                      AND FEC_EMISION BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120) AND proceso = ?
+                ) as t2 ON t1.produccion_id = t2.COD_PRODUCCION
+                WHERE t1.activo = 1 {$extra_where}
+            ", [$cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso]);
+            $costo_proc_total_cache[$cacheKeyProcTot] = !empty($costo_proc_row) ? floatval($costo_proc_row[0]->total) : 0.00;
+        }
+        $costo_produccion_total = $costo_proc_total_cache[$cacheKeyProcTot];
 
-        // Obtener el costo total de la orden actual de la corrida anterior
+        // Obtener el costo total de la orden actual de la corrida anterior (CAST habilita Index Seek)
         $costo_ord_row = DB::connection('sqlsrv')->select("
             SELECT SUM(t1.valor) as total
             FROM web.costo_produccion_calculado(NOLOCK) t1
-            WHERE t1.produccion_id = ? AND t1.activo = 1 {$extra_where}
+            WHERE t1.produccion_id = CAST(? AS VARCHAR(16)) AND t1.activo = 1 {$extra_where}
         ", [$codProduccion]);
         $costo_uni_total = !empty($costo_ord_row) ? floatval($costo_ord_row[0]->total) : 0.00;
 
@@ -178,19 +183,28 @@ trait CostoProduccionRecalculoCostoServTraits
         $proc_clean_casc = str_replace(' ', '', strtoupper($codProceso));
         if ($proc_clean_casc === 'PILADO' || $proc_clean_casc === 'COMPACTADO') {
             $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
-            $casc_row = DB::connection('sqlsrv')->select("
-                SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
-                FROM ALM.REGISTRO_KARDEX(NOLOCK) 
-                WHERE TIPO_KX = 'CASCARILLA'
-                  AND TIPO = 'E'
-                  AND FEC_EMISION BETWEEN ? AND ? 
-                  AND COD_EMPR = ? 
-                  AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                  AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
-                  AND COD_ACTIVO = 1
-            ", [$fecha_ini, $fecha_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
-            
-            $costo_cascarilla_total = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
+            static $costo_casc_serv_cache = [];
+            $cacheKeyCasc = "{$cod_empr}|{$cod_centro_query}|{$fecha_ini}|{$fecha_fin}";
+            if (!array_key_exists($cacheKeyCasc, $costo_casc_serv_cache)) {
+                $sqlCasc2 = "
+                    SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                    FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                    WHERE TIPO_KX = 'CASCARILLA'
+                      AND TIPO = 'E'
+                      AND FEC_EMISION BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+                      AND COD_EMPR = CAST(? AS VARCHAR(16))
+                      AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
+                      AND COD_ACTIVO = 1
+                ";
+                $paramsCasc2 = [$fecha_ini, $fecha_fin, $cod_empr];
+                if ($cod_centro_query !== '') {
+                    $sqlCasc2 .= " AND COD_CENTRO = CAST(? AS VARCHAR(16)) ";
+                    $paramsCasc2[] = $cod_centro_query;
+                }
+                $casc_row = DB::connection('sqlsrv')->select($sqlCasc2, $paramsCasc2);
+                $costo_casc_serv_cache[$cacheKeyCasc] = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
+            }
+            $costo_cascarilla_total = $costo_casc_serv_cache[$cacheKeyCasc];
             
             if ($costo_cascarilla_total > 0 && $total_kg_producido_mes > 0) {
                 // Prorrateo de cascarilla para esta OP

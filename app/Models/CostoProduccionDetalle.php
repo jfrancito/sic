@@ -23,8 +23,20 @@ class CostoProduccionDetalle extends Model
 
     protected function setKeysForSaveQuery($query)
     {
+        // Enlace explícito a VARCHAR para evitar CONVERT_IMPLICIT y habilitar Clustered Index Seek en PK_costo_produccion_detalle_1
+        $varcharMap = [
+            'produccion_id' => 'VARCHAR(16)',
+            'tipo'          => 'VARCHAR(2)',
+            'tipo_det'      => 'VARCHAR(3)',
+            'producto_id'   => 'VARCHAR(100)',
+        ];
         foreach ($this->primaryKey as $key) {
-            $query->where($key, '=', $this->getAttribute($key));
+            $val = $this->getAttribute($key);
+            if (isset($varcharMap[$key])) {
+                $query->whereRaw("[{$key}] = CAST(? AS {$varcharMap[$key]})", [$val]);
+            } else {
+                $query->where($key, '=', $val);
+            }
         }
 
         return $query;

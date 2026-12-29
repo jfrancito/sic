@@ -11,7 +11,7 @@
         '201113' => ['kardex' => 0, 'contable' => 0, 'diferencia' => 0, 'cuadrado' => true],
         '261111' => ['kardex' => 0, 'contable' => 0, 'diferencia' => 0, 'cuadrado' => true],
         '261112' => ['kardex' => 0, 'contable' => 0, 'diferencia' => 0, 'cuadrado' => true],
-        '90'     => ['kardex' => 0, 'contable' => 0, 'diferencia' => 0, 'cuadrado' => true],
+        '90'     => ['kardex' => 0, 'contable' => 0, 'diferencia' => 0, 'cuadrado' => true, 'cant_sin_produccion' => 0, 'total_sin_produccion' => 0],
     ];
 
     foreach ($resultados as $itemEmpr) {
@@ -30,7 +30,9 @@
             $c90 = $itemEmpr['cuenta_90'];
             $totalesCuenta['90']['kardex']     += (float) $c90['total_operativo'];
             $totalesCuenta['90']['contable']   += (float) ($c90['total_saldo_contable'] ?? ($c90['total_contable_debe'] - ($c90['total_contable_haber'] ?? 0)));
-            $totalesCuenta['90']['diferencia'] += (float) $c90['diferencia_total'];
+            $totalesCuenta['90']['diferencia']           += (float) $c90['diferencia_total'];
+            $totalesCuenta['90']['cant_sin_produccion']  += (int) ($c90['cant_sin_produccion'] ?? 0);
+            $totalesCuenta['90']['total_sin_produccion'] += (float) ($c90['total_sin_produccion'] ?? 0);
             if (empty($c90['cuadrado_global'])) {
                 $totalesCuenta['90']['cuadrado'] = false;
             }
@@ -72,6 +74,11 @@
             <i class="bi bi-clipboard-check me-1"></i>RESUMEN DE CUENTAS EVALUADAS:
             @if($cuentasCuadradas < 5)
                 <span class="badge bg-danger ms-2">{{ 5 - $cuentasCuadradas }} con Diferencia</span>
+            @endif
+            @if(($totalesCuenta['90']['cant_sin_produccion'] ?? 0) > 0)
+                <span class="badge ms-2" style="background-color: #c2410c; color: #ffffff;" title="Existen registros en Cif_Produccion asignados a un Centro/Proceso sin producción en el periodo. No se prorratearán si no se reasignan antes de procesar.">
+                    <i class="bi bi-exclamation-octagon-fill me-1"></i>Observación CIF: {{ $totalesCuenta['90']['cant_sin_produccion'] }} reg. sin producción (S/ {{ number_format($totalesCuenta['90']['total_sin_produccion'], 2) }})
+                </span>
             @endif
         </div>
         <div class="d-flex gap-2">
@@ -303,6 +310,11 @@
                     <strong class="{{ $t90['cuadrado'] ? 'text-success' : 'text-danger' }}">S/ {{ number_format($t90['diferencia'], 2) }}</strong>
                 </div>
                 <span class="badge {{ $t90['cuadrado'] ? 'bg-success' : 'bg-danger' }}">{{ $t90['cuadrado'] ? 'CUADRADO' : 'DIFERENCIA' }}</span>
+                @if(($t90['cant_sin_produccion'] ?? 0) > 0)
+                    <span class="badge" style="background-color: #c2410c; color: #ffffff;" title="CIF asignado a Centro/Proceso sin producción en este mes">
+                        <i class="bi bi-exclamation-octagon-fill me-1"></i>{{ $t90['cant_sin_produccion'] }} Sin Prod. (S/ {{ number_format($t90['total_sin_produccion'], 2) }})
+                    </span>
+                @endif
                 <i class="bi bi-chevron-down acordeon-chevron-icon fs-5 text-secondary"></i>
             </div>
         </div>
@@ -354,10 +366,35 @@
                                     @if(!empty($res90['cant_sin_proceso']) && $res90['cant_sin_proceso'] > 0)
                                         <span class="sic-iv20-badge-warn">{{ $res90['cant_sin_proceso'] }} Sin Proceso</span>
                                     @endif
+                                    @if(!empty($res90['cant_sin_produccion']) && $res90['cant_sin_produccion'] > 0)
+                                        <span class="badge" style="background-color: #c2410c; color: #ffffff; font-size: 11px;" title="Registros en Cif_Produccion asignados a un Centro/Proceso sin producción en el periodo">
+                                            <i class="bi bi-exclamation-octagon-fill me-1"></i>{{ $res90['cant_sin_produccion'] }} Sin Producción (S/ {{ number_format($res90['total_sin_produccion'], 2) }})
+                                        </span>
+                                    @endif
                                 </div>
                             </div>
                         </div>
                     </div>
+
+                    {{-- Alerta de Observación: CIF asignado a Centro/Proceso sin producción en el periodo --}}
+                    @if(!empty($res90['lista_sin_produccion']))
+                        <div class="alert alert-warning mb-3 py-2 px-3" style="border-left: 5px solid #c2410c; background-color: #fff7ed; color: #7c2d12; font-size: 12px;">
+                            <div class="fw-bold mb-1 d-flex align-items-center gap-2">
+                                <i class="bi bi-exclamation-octagon-fill fs-6" style="color: #c2410c;"></i>
+                                <span>Observación previa al procesamiento: {{ $res90['cant_sin_produccion'] }} registro(s) en Cif_Produccion (S/ {{ number_format($res90['total_sin_produccion'], 2) }}) están asignados a un Centro/Proceso sin producción en este mes.</span>
+                            </div>
+                            <div class="mb-1" style="color: #9a3412;">
+                                Si procesa sin reasignar estos registros a un proceso activo del centro, quedarán sin prorratear y generarán diferencia en <strong>Costo Producción vs 90 (1G3)</strong> y <strong>Distribución 90 (2WP)</strong>:
+                            </div>
+                            <ul class="mb-0 ps-3">
+                                @foreach($res90['lista_sin_produccion'] as $obsSp)
+                                    <li>
+                                        <strong>{{ $obsSp['nom_centro'] }} ({{ $obsSp['cod_centro'] }})</strong> — Proceso <strong>{{ $obsSp['proceso'] }}</strong> | Cuenta <strong>{{ $obsSp['nro_cuenta'] }}</strong>: {{ $obsSp['cant'] }} fila(s) por <strong>S/ {{ number_format($obsSp['total'], 2) }}</strong>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
 
                     <div class="d-flex flex-wrap gap-2 mb-2">
                         <button type="button" class="sic-iv20-filter-btn active btn-filtro-conciliacion-pt" data-empresa="{{ $codEmpr }}" data-filter="all">
@@ -372,6 +409,11 @@
                         @if(!empty($res90['cant_sin_proceso']) && $res90['cant_sin_proceso'] > 0)
                             <button type="button" class="sic-iv20-filter-btn btn-filtro-conciliacion-pt" data-empresa="{{ $codEmpr }}" data-filter="sin_proceso">
                                 Sin Proceso
+                            </button>
+                        @endif
+                        @if(!empty($res90['cant_sin_produccion']) && $res90['cant_sin_produccion'] > 0)
+                            <button type="button" class="sic-iv20-filter-btn btn-filtro-conciliacion-pt" data-empresa="{{ $codEmpr }}" data-filter="sin_produccion" style="background-color: #c2410c; border-color: #c2410c; color: #ffffff;">
+                                <i class="bi bi-exclamation-octagon-fill me-1"></i>Sin Producción
                             </button>
                         @endif
                     </div>
@@ -391,13 +433,23 @@
                             </thead>
                             <tbody>
                                 @forelse($res90['lista_cuentas'] as $idx => $cta)
-                                    <tr class="fila-conciliacion-pt fila-tipo-pt-{{ $cta['cuadrado'] ? 'coincide' : 'diferencia' }} {{ !empty($cta['tiene_sin_proceso']) ? 'fila-tipo-pt-sin_proceso' : '' }}">
+                                    <tr class="fila-conciliacion-pt fila-tipo-pt-{{ $cta['cuadrado'] ? 'coincide' : 'diferencia' }} {{ !empty($cta['tiene_sin_proceso']) ? 'fila-tipo-pt-sin_proceso' : '' }} {{ !empty($cta['tiene_sin_produccion']) ? 'fila-tipo-pt-sin_produccion' : '' }}" style="{{ !$cta['cuadrado'] ? 'background-color: #fef2f2;' : (!empty($cta['tiene_sin_produccion']) ? 'background-color: #fff7ed;' : '') }}">
                                         <td class="text-center text-muted">{{ $idx + 1 }}</td>
                                         <td class="text-center fw-bold">{{ $cta['nro_cuenta'] }}</td>
                                         <td>
                                             {{ $cta['nombre_cuenta'] }}
                                             @if(!empty($cta['tiene_sin_proceso']))
                                                 <span class="sic-iv20-badge-warn ms-1">Sin Proceso: S/ {{ number_format($cta['saldo_sin_proceso'], 2) }}</span>
+                                            @endif
+                                            @if(!empty($cta['tiene_sin_produccion']))
+                                                @php
+                                                    $tooltipSinProd = collect($cta['detalle_sin_produccion'] ?? [])->map(function ($d) {
+                                                        return $d['nom_centro'] . ' / ' . $d['proceso'] . ': ' . $d['cant'] . ' reg. (S/ ' . number_format($d['total'], 2) . ')';
+                                                    })->implode(' | ');
+                                                @endphp
+                                                <span class="badge ms-1" style="background-color: #c2410c; color: #ffffff; font-size: 10px;" title="CIF en Centro/Proceso sin producción en el mes: {{ $tooltipSinProd }}">
+                                                    <i class="bi bi-exclamation-octagon-fill me-1"></i>Sin Producción: S/ {{ number_format($cta['saldo_sin_produccion'], 2) }}
+                                                </span>
                                             @endif
                                         </td>
                                         <td class="text-end fw-bold text-primary">{{ number_format($cta['saldo_contable'] ?? ($cta['sumas_debe'] - $cta['sumas_haber']), 2) }}</td>
@@ -406,22 +458,51 @@
                                         <td class="text-center">
                                             @if($cta['cuadrado'])
                                                 <span class="sic-iv20-badge-ok">Coincide</span>
+                                                @if(!empty($cta['tiene_sin_produccion']))
+                                                    <div class="mt-1">
+                                                        <span class="badge" style="background-color: #c2410c; color: #ffffff; font-size: 10px;">Observación: Sin Prod.</span>
+                                                    </div>
+                                                @endif
                                             @else
+                                                @php
+                                                    $saldoContableFila  = (float) ($cta['saldo_contable'] ?? ($cta['sumas_debe'] - $cta['sumas_haber']));
+                                                    $mostrarEliminarCif = (abs($saldoContableFila) < 0.01) && !empty($cta['tiene_registros_cif']);
+                                                @endphp
                                                 <div class="d-flex flex-column align-items-center gap-1">
                                                     <span class="sic-iv20-badge-danger">Diferencia</span>
-                                                    <button type="button"
-                                                            class="btn btn-primary btn-xs py-0 px-2 btn-asignar-cif"
-                                                            data-empresa="{{ $codEmpr }}"
-                                                            data-nom-empresa="{{ $itemEmpr['nom_empr'] }}"
-                                                            data-cuenta="{{ $cta['nro_cuenta'] }}"
-                                                            data-nombre="{{ $cta['nombre_cuenta'] }}"
-                                                            data-diferencia="{{ $cta['diferencia'] }}"
-                                                            data-saldo-contable="{{ $cta['saldo_contable'] ?? ($cta['sumas_debe'] - $cta['sumas_haber']) }}"
-                                                            data-costo-prorateado="{{ $cta['costo_prorateado'] }}"
-                                                            data-anio="{{ $anio }}"
-                                                            data-mes="{{ $mes }}">
-                                                        <i class="bi bi-plus-square me-1"></i>Asignar
-                                                    </button>
+                                                    <div class="d-inline-flex align-items-center justify-content-center gap-1 flex-wrap">
+                                                        <button type="button"
+                                                                class="btn btn-primary btn-xs py-0 px-2 btn-asignar-cif"
+                                                                data-empresa="{{ $codEmpr }}"
+                                                                data-nom-empresa="{{ $itemEmpr['nom_empr'] }}"
+                                                                data-cuenta="{{ $cta['nro_cuenta'] }}"
+                                                                data-nombre="{{ $cta['nombre_cuenta'] }}"
+                                                                data-diferencia="{{ $cta['diferencia'] }}"
+                                                                data-saldo-contable="{{ $saldoContableFila }}"
+                                                                data-costo-prorateado="{{ $cta['costo_prorateado'] }}"
+                                                                data-saldo-sin-proceso="{{ $cta['saldo_sin_proceso'] ?? 0 }}"
+                                                                data-cant-sin-proceso="{{ $cta['cant_sin_proceso'] ?? 0 }}"
+                                                                data-anio="{{ $anio }}"
+                                                                data-mes="{{ $mes }}"
+                                                                title="Asignar proceso y centro en Cif_Produccion">
+                                                            <i class="bi bi-plus-square me-1"></i>Asignar
+                                                        </button>
+                                                        @if($mostrarEliminarCif)
+                                                            <button type="button"
+                                                                    class="btn btn-danger btn-xs py-0 px-2 btn-eliminar-cif"
+                                                                    data-empresa="{{ $codEmpr }}"
+                                                                    data-nom-empresa="{{ $itemEmpr['nom_empr'] }}"
+                                                                    data-cuenta="{{ $cta['nro_cuenta'] }}"
+                                                                    data-nombre="{{ $cta['nombre_cuenta'] }}"
+                                                                    data-costo-prorateado="{{ $cta['costo_prorateado'] }}"
+                                                                    data-saldo-sin-proceso="{{ $cta['saldo_sin_proceso'] ?? 0 }}"
+                                                                    data-anio="{{ $anio }}"
+                                                                    data-mes="{{ $mes }}"
+                                                                    title="Eliminar registros de esta cuenta en dbo.Cif_Produccion para el periodo">
+                                                                <i class="bi bi-trash me-1"></i>Eliminar CIF
+                                                            </button>
+                                                        @endif
+                                                    </div>
                                                 </div>
                                             @endif
                                         </td>

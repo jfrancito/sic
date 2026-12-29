@@ -217,6 +217,7 @@ Route::middleware(['authaw'])->group(function () {
         Route::match(['get', 'post'], '/validar-cuentas-pt',                 [ProcesarKardexController::class, 'actionAjaxValidarCuentasPT'])->name('procesarkardex.validar_pt');
         Route::match(['get', 'post'], '/cif-produccion/obtener-pendientes',  [ProcesarKardexController::class, 'actionAjaxObtenerPendientesCif'])->name('procesarkardex.cif_pendientes');
         Route::post('/cif-produccion/guardar-asignacion',                    [ProcesarKardexController::class, 'actionAjaxGuardarAsignacionCif'])->name('procesarkardex.cif_guardar');
+        Route::post('/cif-produccion/eliminar',                              [ProcesarKardexController::class, 'actionAjaxEliminarCif'])->name('procesarkardex.cif_eliminar');
         Route::post('/cancelar/{id}',                                        [ProcesarKardexController::class, 'actionCancelarProceso'])->name('procesarkardex.cancelar');
     });
 

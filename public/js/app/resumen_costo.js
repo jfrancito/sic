@@ -47,6 +47,29 @@ $(function () {
         return n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
     }
 
+    function anchoColNum(filas, field, dec, minBase, titulo) {
+        var maxLen = String(titulo || '').length;
+        (filas || []).forEach(function (f) {
+            if (!f) { return; }
+            var txt = fmtNum(f[field], dec);
+            if (txt.length > maxLen) { maxLen = txt.length; }
+        });
+        return Math.max(minBase || 145, Math.ceil(maxLen * 9.5) + 28);
+    }
+
+    function recalcularAnchos(tabla) {
+        if (!tabla) { return; }
+        try {
+            tabla.getColumns().forEach(function (col) {
+                var def = col.getDefinition();
+                if (def && def.cssClass && String(def.cssClass).indexOf('sic-num') !== -1) {
+                    col.setWidth(true);
+                }
+            });
+            tabla.redraw(true);
+        } catch (e) { /* noop */ }
+    }
+
     function destruirTabulator(inst) {
         if (inst && typeof inst.destroy === 'function') {
             try { inst.destroy(); } catch (e) { /* noop */ }
@@ -71,7 +94,7 @@ $(function () {
     // ═══════════════════════════════════════════════════════════════════════
     // MODO EC: ECUACIÓN COSTO DE VENTA (4 BLOQUES EN TABULATOR)
     // ═══════════════════════════════════════════════════════════════════════
-    function colsMensualesEc(conSemaforo, tituloPrimera) {
+    function colsMensualesEc(conSemaforo, tituloPrimera, data) {
         var cols = [
             {
                 title: tituloPrimera || 'Descripción',
@@ -89,7 +112,7 @@ $(function () {
             cols.push({
                 title: mes,
                 field: field,
-                width: 124,
+                minWidth: anchoColNum(data, field, 4, 150, mes),
                 hozAlign: 'right',
                 cssClass: 'sic-num',
                 headerSort: false,
@@ -118,7 +141,7 @@ $(function () {
     function crearTablaEc(selector, data, conSemaforo, tituloPrimera, altura) {
         return sicCrearTabla(selector, {
             data: data || [],
-            columns: colsMensualesEc(conSemaforo, tituloPrimera),
+            columns: colsMensualesEc(conSemaforo, tituloPrimera, data),
             pagination: false,
             height: altura || 'auto',
             layout: 'fitData',
@@ -185,11 +208,11 @@ $(function () {
 
     $('#tabsEcuacionCosto button[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
         var target = $(e.target).attr('data-bs-target');
-        if (target === '#tabEcEcuacion' && tablaEcEcuacion)          { tablaEcEcuacion.redraw(true); }
-        else if (target === '#tabEcResumenArroz' && tablaEcResArroz) { tablaEcResArroz.redraw(true); }
-        else if (target === '#tabEcCostoVenta' && tablaEcCv)         { tablaEcCv.redraw(true); }
+        if (target === '#tabEcEcuacion' && tablaEcEcuacion)          { recalcularAnchos(tablaEcEcuacion); }
+        else if (target === '#tabEcResumenArroz' && tablaEcResArroz) { recalcularAnchos(tablaEcResArroz); }
+        else if (target === '#tabEcCostoVenta' && tablaEcCv)         { recalcularAnchos(tablaEcCv); }
         else if (target === '#tabEcProcesos') {
-            tablasEcProcesos.forEach(function (t) { if (t) { t.redraw(true); } });
+            tablasEcProcesos.forEach(function (t) { if (t) { recalcularAnchos(t); } });
         }
     });
 
@@ -199,6 +222,7 @@ $(function () {
     function renderModoRc(data) {
         tablaRc = destruirTabulator(tablaRc);
         var procesos = (data && data.procesos) ? data.procesos : ['AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'PILADO', 'REPROCESO'];
+        var filasRc  = (data && data.filas) ? data.filas : [];
 
         var cols = [
             { title: 'Descripción', field: 'descripcion', minWidth: 280, width: 310, frozen: true, headerSort: false }
@@ -207,7 +231,7 @@ $(function () {
             cols.push({
                 title: p,
                 field: p,
-                width: 145,
+                minWidth: anchoColNum(filasRc, p, 2, 150, p),
                 hozAlign: 'right',
                 cssClass: 'sic-num',
                 headerSort: false,
@@ -217,7 +241,7 @@ $(function () {
         cols.push({
             title: 'Total',
             field: 'Total',
-            width: 155,
+            minWidth: anchoColNum(filasRc, 'Total', 2, 160, 'Total'),
             hozAlign: 'right',
             cssClass: 'sic-num',
             headerSort: false,
@@ -225,7 +249,7 @@ $(function () {
         });
 
         tablaRc = sicCrearTabla('#tablaResumenCosto', {
-            data: (data && data.filas) ? data.filas : [],
+            data: filasRc,
             columns: cols,
             pagination: false,
             height: '62vh',
@@ -249,6 +273,7 @@ $(function () {
     // ═══════════════════════════════════════════════════════════════════════
     function renderModoCc(data) {
         tablaCc = destruirTabulator(tablaCc);
+        var filasCc = (data && data.filas) ? data.filas : [];
         var cols = [
             { title: 'Periodo', field: 'PERIODO', width: 110, headerFilter: 'input', headerFilterPlaceholder: 'Periodo…' },
             { title: 'Sede', field: 'SEDE', width: 130, headerFilter: 'input', headerFilterPlaceholder: 'Sede…' },
@@ -257,22 +282,22 @@ $(function () {
                 title: 'COMPARATIVO',
                 columns: [
                     { title: 'Descripción de Productos', field: 'NOM_PRODUCTO', minWidth: 260, headerFilter: 'input', headerFilterPlaceholder: 'Producto…' },
-                    { title: 'Costo Unitario por producción Segun SIC - Kg (CU)', field: 'CAN_PRECIO_KX', width: 165, hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } }
+                    { title: 'Costo Unitario por producción Segun SIC - Kg (CU)', field: 'CAN_PRECIO_KX', minWidth: anchoColNum(filasCc, 'CAN_PRECIO_KX', 4, 165, 'Costo Unitario'), hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } }
                 ]
             },
             {
                 title: 'DETERMINACIÓN DE MARGEN',
                 columns: [
-                    { title: 'Costo Unitario operativo (Kg)', field: 'COSTO_OPE', width: 150, hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } },
-                    { title: 'Precio de Venta (PV)', field: 'CAN_PRECIO_FAC', width: 145, hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } },
-                    { title: 'Costo de Venta por Producto - Kg (CV)', field: 'COSTO_SAL_KX', width: 160, hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } },
-                    { title: 'Margen Bruto Unitario (PV-CV)', field: 'CAN_MARGEN', width: 155, hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } }
+                    { title: 'Costo Unitario operativo (Kg)', field: 'COSTO_OPE', minWidth: anchoColNum(filasCc, 'COSTO_OPE', 4, 155, 'Costo operativo'), hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } },
+                    { title: 'Precio de Venta (PV)', field: 'CAN_PRECIO_FAC', minWidth: anchoColNum(filasCc, 'CAN_PRECIO_FAC', 4, 150, 'Precio Venta'), hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } },
+                    { title: 'Costo de Venta por Producto - Kg (CV)', field: 'COSTO_SAL_KX', minWidth: anchoColNum(filasCc, 'COSTO_SAL_KX', 4, 165, 'Costo Venta'), hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } },
+                    { title: 'Margen Bruto Unitario (PV-CV)', field: 'CAN_MARGEN', minWidth: anchoColNum(filasCc, 'CAN_MARGEN', 4, 160, 'Margen Bruto'), hozAlign: 'right', cssClass: 'sic-num', formatter: function (c) { return fmtNum(c.getValue(), 4); } }
                 ]
             }
         ];
 
         tablaCc = sicCrearTabla('#tablaComparacionCostos', {
-            data: (data && data.filas) ? data.filas : [],
+            data: filasCc,
             columns: cols,
             pagination: true,
             paginationSize: 50,
