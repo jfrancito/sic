@@ -64,7 +64,7 @@
             }
 
             tablaReporte = sicCrearTabla('#tablaSfNava', {
-                layout: cols.length <= 8 ? 'fitColumns' : 'fitDataStretch',
+                layout: cols.length <= 8 ? 'fitColumns' : 'fitColumns',
                 data: datos || [],
                 pagination: false,
                 placeholder: 'Seleccione los filtros, adjunte el Excel y haga clic en Generar.',

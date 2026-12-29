@@ -164,6 +164,39 @@
             border: 1px dashed #cbd5e1;
             margin-top: 30px;
         }
+
+        /* Modo oscuro */
+        [data-theme=dark] .info-badge-card {
+            background: #131c2e;
+            border-color: rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+
+        [data-theme=dark] .info-badge-card:hover {
+            border-color: rgba(204, 163, 83, 0.35);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.35);
+        }
+
+        [data-theme=dark] .info-label {
+            color: #94a3b8;
+        }
+
+        [data-theme=dark] .info-value {
+            color: #f1f5f9;
+        }
+
+        [data-theme=dark] .welcome-instruction-card {
+            background: #131c2e;
+            border-color: rgba(255, 255, 255, 0.12);
+        }
+
+        [data-theme=dark] .welcome-instruction-card h5 {
+            color: #f1f5f9 !important;
+        }
+
+        [data-theme=dark] .welcome-instruction-card p {
+            color: #94a3b8 !important;
+        }
     </style>
 @endpush
 

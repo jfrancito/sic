@@ -76,10 +76,10 @@
             var cuadrado = Math.abs(sumDebe - sumHaber) < 0.01;
 
             return '' +
-                '<div class="sic-child-row">' +
-                    '<div class="fw-bold small mb-2 text-dark">' +
-                        '<i class="ri-list-ordered text-info me-1"></i>' +
-                        'Apuntes Contables del Asiento <span style="color:#1e3a8a;">' + escHtml(d.COD_ASIENTO) + '</span> (' + lineas.length + ' líneas):' +
+                '<div class="sic-child-row ncb-subtable-wrap p-3 bg-light border-top border-bottom">' +
+                    '<div class="fw-bold small mb-2 text-primary">' +
+                        '<i class="ri-list-ordered me-1"></i>' +
+                        'Apuntes Contables del Asiento <span>' + escHtml(d.COD_ASIENTO) + '</span> (' + lineas.length + ' líneas):' +
                     '</div>' +
                     '<div class="table-responsive">' +
                         '<table class="table table-bordered table-sm align-middle mb-0" style="font-size:11.5px;background:#fff;">' +
@@ -126,7 +126,7 @@
                 {
                     title: 'Asiento', field: 'COD_ASIENTO', minWidth: 135, widthGrow: 1.2, hozAlign: 'center', headerFilter: 'input', headerSort: false,
                     formatter: function (cell) {
-                        return '<span class="fw-bold" style="color:#1e3a8a;">' + escHtml(cell.getValue()) + '</span>';
+                        return '<span class="fw-bold">' + escHtml(cell.getValue()) + '</span>';
                     }
                 },
                 { title: 'Libro', field: 'TIPO_LIBRO', minWidth: 80, widthGrow: 0.8, hozAlign: 'center', headerFilter: 'input', headerSort: false },
@@ -158,12 +158,12 @@
                 {
                     title: 'Monto S/', field: 'MONTO_TOTAL_RAW', minWidth: 100, widthGrow: 1, hozAlign: 'right', cssClass: 'sic-num', headerSort: false,
                     formatter: function (cell) {
-                        return '<span class="fw-bold" style="color:#0f172a;">' + fmtNum(cell.getValue()) + '</span>';
+                        return '<span class="fw-bold">' + fmtNum(cell.getValue()) + '</span>';
                     }
                 },
                 { title: 'R.U.C.', field: 'RUC', minWidth: 92, widthGrow: 0.9, hozAlign: 'center', headerFilter: 'input', headerSort: false },
                 {
-                    title: 'Razón Social / Beneficiario', field: 'RAZON_SOCIAL', minWidth: 185, widthGrow: 1.8, headerFilter: 'input', headerSort: false, variableHeight: true,
+                    title: 'Razón Social / Beneficiario', field: 'RAZON_SOCIAL', minWidth: 185, widthGrow: 1.8, hozAlign: 'center', headerFilter: 'input', headerSort: false, variableHeight: true,
                     formatter: function (cell) {
                         return '<div style="white-space:normal;line-height:1.25;">' + escHtml(cell.getValue()) + '</div>';
                     }
@@ -172,7 +172,7 @@
                     title: 'Glosa / Concepto', field: 'GLOSA', minWidth: 220, widthGrow: 2.2, headerFilter: 'input', headerSort: false, variableHeight: true,
                     formatter: function (cell) {
                         var v = String(cell.getValue() || '-');
-                        return '<div style="color:#475569;white-space:normal;line-height:1.25;" title="' + escHtml(v) + '">' + escHtml(v) + '</div>';
+                        return '<div style="white-space:normal;line-height:1.25;" title="' + escHtml(v) + '">' + escHtml(v) + '</div>';
                     }
                 }
             ];
@@ -444,7 +444,7 @@
             }, 80);
         });
 
-        // Carga automática inicial (igual que meta)
-        cargarRegistros(true);
+        // Carga automática inicial deshabilitada (el usuario presiona Filtrar)
+        // cargarRegistros(true);
     });
 })();

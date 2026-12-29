@@ -43,27 +43,35 @@
             <div class="card-body">
                 <div class="row g-3 mb-4">
                     <div class="col-md-3">
-                        <div class="p-3 rounded border bg-light js-kpi-va" data-estado="" style="cursor:pointer;">
-                            <div class="small text-muted fw-semibold">TOTAL VENTAS</div>
-                            <div class="fs-4 fw-bold text-primary" id="kpiVaTotal">0</div>
+                        <div class="sic-kpi-grad sic-kpi-grad-blue js-kpi-va" data-estado="" style="cursor:pointer;">
+                            <div class="sic-kpi-lbl">Total Ventas</div>
+                            <div class="sic-kpi-val" id="kpiVaTotal">0</div>
+                            <div class="sic-kpi-sub">Todos los comprobantes</div>
+                            <i class="ri-receipt-line sic-kpi-icon"></i>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="p-3 rounded border bg-light js-kpi-va" data-estado="CUADRADO" style="cursor:pointer;">
-                            <div class="small text-muted fw-semibold">CUADRADOS</div>
-                            <div class="fs-4 fw-bold text-success" id="kpiVaCuadrados">0</div>
+                        <div class="sic-kpi-grad sic-kpi-grad-green js-kpi-va" data-estado="CUADRADO" style="cursor:pointer;">
+                            <div class="sic-kpi-lbl">Cuadrados</div>
+                            <div class="sic-kpi-val" id="kpiVaCuadrados">0</div>
+                            <div class="sic-kpi-sub">Asiento conforme</div>
+                            <i class="ri-checkbox-circle-line sic-kpi-icon"></i>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="p-3 rounded border bg-light js-kpi-va" data-estado="DESCUADRADO" style="cursor:pointer;">
-                            <div class="small text-muted fw-semibold">DESCUADRADOS</div>
-                            <div class="fs-4 fw-bold text-danger" id="kpiVaDescuadrados">0</div>
+                        <div class="sic-kpi-grad sic-kpi-grad-red js-kpi-va" data-estado="DESCUADRADO" style="cursor:pointer;">
+                            <div class="sic-kpi-lbl">Descuadrados</div>
+                            <div class="sic-kpi-val" id="kpiVaDescuadrados">0</div>
+                            <div class="sic-kpi-sub">Diferencia de monto</div>
+                            <i class="ri-scales-3-line sic-kpi-icon"></i>
                         </div>
                     </div>
                     <div class="col-md-3">
-                        <div class="p-3 rounded border bg-light js-kpi-va" data-estado="FALTANTE" style="cursor:pointer;">
-                            <div class="small text-muted fw-semibold">FALTANTES (SIN ASIENTO)</div>
-                            <div class="fs-4 fw-bold text-warning" id="kpiVaFaltantes">0</div>
+                        <div class="sic-kpi-grad sic-kpi-grad-orange js-kpi-va" data-estado="FALTANTE" style="cursor:pointer;">
+                            <div class="sic-kpi-lbl">Faltantes (Sin Asiento)</div>
+                            <div class="sic-kpi-val" id="kpiVaFaltantes">0</div>
+                            <div class="sic-kpi-sub">Pendientes de generar</div>
+                            <i class="ri-error-warning-line sic-kpi-icon"></i>
                         </div>
                     </div>
                 </div>

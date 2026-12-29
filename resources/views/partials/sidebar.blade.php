@@ -86,7 +86,7 @@
 	<aside id="layout-menu" class="layout-menu menu-vertical menu active" data-simplebar>
 		<ul class="menu-inner">
 			<li class="menu-title small text-uppercase">
-				<span class="menu-title-text">MAIN</span>
+				<span class="menu-title-text">PRINCIPAL</span>
 			</li>
 
 

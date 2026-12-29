@@ -139,7 +139,7 @@ $(function () {
         data: [],
         pagination: false,
         height: '62vh',
-        layout: 'fitDataStretch',
+        layout: 'fitColumns',
         placeholder: 'Presione Buscar para consultar la comparativa Inventario vs 20.',
         columns: [
             { title: 'Nro Cuenta', field: 'nro_cuenta', width: 105, hozAlign: 'center', frozen: true, cssClass: 'fw-bold' },
@@ -749,7 +749,7 @@ $(function () {
             paginationSize: 25,
             paginationSizeSelector: [25, 50, 100, 250, true],
             height: '46vh',
-            layout: 'fitDataStretch',
+            layout: 'fitColumns',
             placeholder: 'No se encontraron registros para esta cuenta en el periodo indicado.',
             columns: columnas
         });

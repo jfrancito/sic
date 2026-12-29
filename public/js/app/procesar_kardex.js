@@ -140,7 +140,7 @@ $(function () {
     // -------------------------------------------------------------------------
     function crearTablaHistorico() {
         tablaHistorico = window.sicCrearTabla('#tablaHistoricoKardex', {
-            layout: 'fitDataStretch',
+            layout: 'fitColumns',
             height: '58vh',
             pagination: 'local',
             paginationSize: 15,

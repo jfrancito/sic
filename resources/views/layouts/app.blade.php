@@ -2,6 +2,14 @@
 <html lang="es">
 
 <head>
+	<script>
+		if (localStorage.getItem('trezo_theme') === 'dark') {
+			document.documentElement.setAttribute('data-theme', 'dark');
+			document.addEventListener('DOMContentLoaded', function () {
+				document.documentElement.removeAttribute('data-theme');
+			});
+		}
+	</script>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<meta name="csrf-token" content="{{ csrf_token() }}">

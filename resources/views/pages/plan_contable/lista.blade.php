@@ -14,7 +14,6 @@
     </div>
     <ul class="breadcrumb-nav ps-0 mb-0 list-unstyled d-flex align-items-center">
         <li><a href="{{ url('/bienvenido') }}"><i class="material-symbols-outlined">home</i></a></li>
-        <li><span>Contabilidad</span></li>
         <li><span>Plan Contable</span></li>
     </ul>
 </div>

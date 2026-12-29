@@ -100,8 +100,8 @@ $(function () {
         ejecutarDescargaExcel();
     });
 
-    // Carga automática al entrar a la vista (igual que en proyecto/meta)
-    setTimeout(function () {
-        consultarReporte(false);
-    }, 100);
+    // Carga automática al entrar deshabilitada (el usuario presiona Buscar)
+    // setTimeout(function () {
+    //     consultarReporte(false);
+    // }, 100);
 });

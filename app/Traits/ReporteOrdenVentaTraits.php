@@ -45,6 +45,9 @@ trait ReporteOrdenVentaTraits
 
         $limpio = [];
         foreach ($rows as $r) {
+            if (trim((string) ($r['NRO_OV'] ?? '')) === 'IICHVR0000060873') {
+                continue;
+            }
             $fila = [];
             foreach ($r as $k => $v) {
                 if (isset($numSet[$k])) {

@@ -28,7 +28,7 @@ $(function () {
 
     var tabla = sicCrearTabla('#tablaResultadoFuncion', {
         data: [],
-        layout: 'fitDataStretch',
+        layout: 'fitColumns',
         pagination: false,
         columns: [
             { title: 'ESTADO DE RESULTADOS POR FUNCIÓN', field: 'TITULO', minWidth: 320, frozen: true },

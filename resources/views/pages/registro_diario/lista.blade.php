@@ -3,21 +3,19 @@
 @section('title', 'Registro Diario')
 
 @section('breadcrumb')
-<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
-    <h3 class="mb-0">Asientos Contables</h3>
-    <nav style="--bs-breadcrumb-divider: '>';" aria-label="breadcrumb">
-        <ol class="breadcrumb align-items-center mb-0 lh-1">
-            <li class="breadcrumb-item">
-                <a href="{{ url('/bienvenido') }}" class="d-flex align-items-center text-decoration-none">
-                    <i class="ri-home-4-line fs-18 text-primary me-1"></i>
-                    <span class="text-secondary fw-medium">Inicio</span>
-                </a>
-            </li>
-            <li class="breadcrumb-item active" aria-current="page">
-                <span class="fw-medium">Registro Diario</span>
-            </li>
-        </ol>
-    </nav>
+<div class="breadcrumb-card mb-4 d-sm-flex align-items-center justify-content-between">
+    <div>
+        <h5 class="mb-0">Asientos Contables</h5>
+        <div class="mt-1">
+            <span class="badge bg-primary bg-opacity-10 text-primary fw-semibold px-2 py-1">
+                <i class="bi bi-building me-1"></i>{{ session('empresa')->NOM_EMPR ?? '' }}
+            </span>
+        </div>
+    </div>
+    <ul class="breadcrumb-nav ps-0 mb-0 list-unstyled d-flex align-items-center">
+        <li><a href="{{ url('/bienvenido') }}"><i class="material-symbols-outlined">home</i></a></li>
+        <li><span>Registro Diario</span></li>
+    </ul>
 </div>
 @endsection
 

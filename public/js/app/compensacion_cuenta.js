@@ -920,6 +920,16 @@ $(function () {
         sicToast('Generando Excel, la descarga iniciará en unos segundos...', 'info');
     });
 
-    // Carga inicial automática (igual que en el SIC actual)
-    buscarContables(null);
+    // Clic en tarjetas KPI para filtrar la tabla por estado
+    $('.sic-kpi-card').css('cursor', 'pointer').on('click', function () {
+        let estado = 'TODOS';
+        if ($(this).find('#kpiPendientes').length) { estado = 'PENDIENTE'; }
+        else if ($(this).find('#kpiGenerados').length) { estado = 'GENERADO'; }
+        else if ($(this).find('#kpiObservados').length) { estado = 'OBSERVADO'; }
+        $('#estado_asiento').val(estado).trigger('change');
+        buscarContables(null);
+    });
+
+    // Carga inicial automática deshabilitada (el usuario presiona Buscar)
+    // buscarContables(null);
 });

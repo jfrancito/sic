@@ -263,7 +263,7 @@
 		if (typeof Swal === 'undefined') { return; }
 		Swal.fire({
 			toast: true,
-			position: 'top-end',
+			position: 'bottom-end',
 			icon: icon,
 			title: texto,
 			showConfirmButton: false,
@@ -356,7 +356,8 @@
 		delete opts.onDblClick;
 
 		var config = $.extend(true, {
-			layout: 'fitDataStretch',
+			layout: 'fitColumns',
+			columnDefaults: { widthGrow: 1 },
 			height: '65vh',
 			pagination: true,
 			paginationSize: 50,
@@ -375,6 +376,20 @@
 				}
 			}
 		}, opts);
+
+		if (config.layout === 'fitColumns' && Array.isArray(config.columns)) {
+			(function normalizarCols(cols) {
+				cols.forEach(function (col) {
+					if (Array.isArray(col.columns)) {
+						normalizarCols(col.columns);
+					} else if (col.width && col.width > 70 && !col.widthGrow) {
+						col.minWidth = col.minWidth || col.width;
+						delete col.width;
+						col.widthGrow = 1;
+					}
+				});
+			})(config.columns);
+		}
 
 		var tabla = new Tabulator(el, config);
 

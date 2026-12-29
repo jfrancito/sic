@@ -136,7 +136,7 @@
                                             Las compensaciones operativas cancelan saldos pendientes entre cuentas deudoras y acreedoras (Anticipos vs Comprobantes, Vales a Rendir vs Liquidación de Gastos, Notas de Crédito, Planillas vs Préstamos).
                                         </p>
                                         <p class="small mb-0 opacity-75">
-                                            El motor automático genera el asiento contable en <code>WEB.asientos</code> con tipo <strong>DIARIO</strong>, preservando el número de asiento operativo y asignando las cuentas contables validadas en el Plan Contable de la empresa.
+                                            El sistema genera automáticamente el asiento contable en el Libro Diario (tipo <strong>DIARIO</strong>), manteniendo el número de asiento operativo y asignando las cuentas del Plan Contable de la empresa.
                                         </p>
                                     </div>
                                     <div class="col-12 col-lg-5">
