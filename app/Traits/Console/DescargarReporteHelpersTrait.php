@@ -2,6 +2,7 @@
 
 namespace App\Traits\Console;
 
+use App\Services\DropboxReportesSyncService;
 use DateTime;
 use RuntimeException;
 
@@ -163,5 +164,55 @@ trait DescargarReporteHelpersTrait
             5 => 'MAYO', 6 => 'JUNIO', 7 => 'JULIO', 8 => 'AGOSTO',
             9 => 'SETIEMBRE', 10 => 'OCTUBRE', 11 => 'NOVIEMBRE', 12 => 'DICIEMBRE',
         ];
+    }
+
+    /**
+     * Sincroniza los archivos .xls generados hacia la carpeta de Dropbox en 10.1.0.201
+     * bajo <base_path>\<subcarpeta>\<YYYYMMDD>, reemplazando los archivos existentes.
+     */
+    protected function dr_sincronizar_dropbox(array $archivosGenerados, string $subcarpeta, ?string $fechaCarpeta = null): array
+    {
+        $noSync = $this->hasOption('no-sync') && (bool) $this->option('no-sync');
+        if ($noSync) {
+            $this->warn(' Sincronización Dropbox omitida (--no-sync).');
+            return ['habilitado' => false, 'destino' => '', 'copiados' => 0, 'reemplazados' => 0, 'errores' => 0, 'mensajes_error' => []];
+        }
+
+        $dropboxDirOverride = $this->hasOption('dropbox-dir') ? $this->option('dropbox-dir') : null;
+        $fecha              = $fechaCarpeta ?: date('Ymd');
+
+        if (empty($archivosGenerados)) {
+            $this->line(' Sincronización Dropbox: sin archivos nuevos que copiar.');
+            return ['habilitado' => true, 'destino' => '', 'copiados' => 0, 'reemplazados' => 0, 'errores' => 0, 'mensajes_error' => []];
+        }
+
+        $this->line('');
+        $this->info('--------------------------------------------------------------------------');
+        $this->info(' SINCRONIZANDO ARCHIVOS HACIA DROPBOX (SERVIDOR 10.1.0.201)...');
+
+        $service = app(DropboxReportesSyncService::class);
+        $res     = $service->sincronizar(
+            $archivosGenerados,
+            $subcarpeta,
+            $fecha,
+            is_string($dropboxDirOverride) && trim($dropboxDirOverride) !== '' ? trim($dropboxDirOverride) : null
+        );
+
+        if (!$res['habilitado'] && empty($dropboxDirOverride)) {
+            $this->warn(' Sincronización Dropbox deshabilitada por configuración (REPORTES_DROPBOX_ENABLED=false).');
+            return $res;
+        }
+
+        $this->info(' Destino Dropbox   : ' . ($res['destino'] ?: '(no configurado)'));
+        $this->info(' Archivos copiados : ' . $res['copiados'] . ' (reemplazados: ' . $res['reemplazados'] . ')');
+        $this->info(' Errores sync      : ' . $res['errores']);
+
+        foreach ($res['mensajes_error'] as $msg) {
+            $this->error('   [X] ' . $msg);
+        }
+
+        $this->info('--------------------------------------------------------------------------');
+
+        return $res;
     }
 }
