@@ -50,10 +50,11 @@ trait CostoProduccionVs90Traits
         $dateIni = DateTime::createFromFormat('Y-m-d', $fechainicio) ?: new DateTime($fechainicio);
         $dateFin = DateTime::createFromFormat('Y-m-d', $fechafin) ?: new DateTime($fechafin);
 
-        $anio    = $dateIni->format('Y');
-        $mesIni  = (int) $dateIni->format('m');
-        $mesFin  = (int) $dateFin->format('m');
-        $periodo = $dateIni->format('Ym');
+        $anio       = $dateIni->format('Y');
+        $mesIni     = (int) $dateIni->format('m');
+        $mesFin     = (int) $dateFin->format('m');
+        $periodoIni = $dateIni->format('Ym');
+        $periodoFin = $dateFin->format('Ym');
 
         // 1. Balance general detallado nivel 6
         $balanceDetalle = $this->cp90_generar_balance_general($anio, $empresaId, $mesIni, $mesFin, 'D', 6);
@@ -76,8 +77,8 @@ trait CostoProduccionVs90Traits
         $sueldoData = DB::connection('sqlsrv')->select("
             SELECT SUM(IMPORTE) AS total_sueldo
             FROM dbo.sueldo_proceso (NOLOCK)
-            WHERE ID_EMPRESA = ? AND (PERIODO_COR = ? OR FEC_PERIODO BETWEEN ? AND ?)
-        ", [$empresaId, $periodo, $fechainicio, $fechafin]);
+            WHERE ID_EMPRESA = ? AND (PERIODO_COR BETWEEN ? AND ? OR FEC_PERIODO BETWEEN ? AND ?)
+        ", [$empresaId, $periodoIni, $periodoFin, $fechainicio, $fechafin]);
         $totalSueldo = (float) ($sueldoData[0]->total_sueldo ?? 0.0);
 
         // 4. Consumo Arroz Cáscara (901111) desde ALM.REGISTRO_KARDEX
@@ -154,17 +155,17 @@ trait CostoProduccionVs90Traits
         ", [$fechainicio, $fechafin, $empresaId]);
         $totalBobinas = (float) ($bobinasData[0]->total_bobinas ?? 0.0);
 
-        // 8. Depreciación de activos fijos Producción (902232/33/34/37/38)
+        // 8. Depreciación de activos fijos Producción (902232/33/34/37/38) — soporta rango multimensual
         $deprRaw = DB::connection('sqlsrv')->select("
             SELECT t2.tipo_activo, SUM(t1.monto) AS total
             FROM [WEB].[depreciacionesactivosfijos] (NOLOCK) t1
             JOIN [WEB].[activosfijos] (NOLOCK) t2 ON t2.id = t1.activo_fijo_id
             WHERE t2.cod_empresa = ?
               AND t1.anio = ?
-              AND t1.mes = ?
+              AND t1.mes BETWEEN ? AND ?
               AND LTRIM(RTRIM(t2.centro_costo)) COLLATE Latin1_General_CI_AI = 'Produccion'
             GROUP BY t2.tipo_activo
-        ", [$empresaId, $anio, $mesIni]);
+        ", [$empresaId, $anio, $mesIni, $mesFin]);
 
         $deprMap = [];
         foreach ($deprRaw as $row) {
