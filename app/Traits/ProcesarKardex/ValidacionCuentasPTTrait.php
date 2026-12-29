@@ -77,6 +77,13 @@ trait ValidacionCuentasPTTrait
             $cant_general_sin_proceso  += intval($row->cant);
         }
 
+        // 2.2 Identificar registros en Cif_Produccion asignados a un Centro/Proceso sin producción en el periodo
+        $cif_sin_prod_info      = $this->detectarCifSinProduccion($cod_empr, $fechainicio, $fechafin);
+        $cif_sin_prod_map       = $cif_sin_prod_info['por_cuenta'];
+        $total_general_sin_prod = $cif_sin_prod_info['total_general'];
+        $cant_general_sin_prod  = $cif_sin_prod_info['cant_general'];
+        $lista_sin_produccion   = $cif_sin_prod_info['lista'];
+
         // 3. Sueldos y Remuneraciones de Proceso (902111)
         $sueldo_data = DB::connection('sqlsrv')->select("
             SELECT SUM(IMPORTE) as total_sueldo
@@ -158,6 +165,7 @@ trait ValidacionCuentasPTTrait
 
         // 8. Cruce y cálculo comparativo para cuentas clase 90 (omitiendo cuentas excluidas)
         $lista_cuentas = [];
+        $cuentas_procesadas = [];
         $total_debe = 0.00;
         $total_haber = 0.00;
         $total_haber_considerado = 0.00;
@@ -169,6 +177,7 @@ trait ValidacionCuentasPTTrait
         foreach ($listabalancecomprobaciondetail as $detalle) {
             $nro_cuenta = trim($detalle[0] ?? '');
             if (strpos($nro_cuenta, '90') === 0 && !in_array($nro_cuenta, $cuentas_excluidas)) {
+                $cuentas_procesadas[$nro_cuenta] = true;
                 $nombre_cuenta = trim($detalle[1] ?? '');
                 $sumas_debe    = floatval($detalle[4] ?? 0);
                 $sumas_haber   = floatval($detalle[5] ?? 0);
@@ -186,7 +195,7 @@ trait ValidacionCuentasPTTrait
                 } else if ($nro_cuenta === '902232') {
                     $costo_prorateado = isset($depr_map['maquinaria-leasing']) ? $depr_map['maquinaria-leasing'] : 0.00;
                 } else if ($nro_cuenta === '902233') {
-                    $costo_prorateado = isset($depr_map['edificaciones produccion']) ? $depr_map['edificaciones produccion'] : (isset($depr_map['depreciación de edificaciones-produc']) ? $depr_map['depreciación de edificaciones-produc'] : (isset($depr_map['edificaciones']) ? $depr_map['edificaciones'] : 0.00));
+                    $costo_prorateado = $this->obtenerDepreciacionEdificacionesProduccionPT($depr_map);
                 } else if ($nro_cuenta === '902234') {
                     $costo_prorateado = isset($depr_map['maquinaria y equipo de explotacion - prod']) ? $depr_map['maquinaria y equipo de explotacion - prod'] : (isset($depr_map['maquinaria y equipo - prod']) ? $depr_map['maquinaria y equipo - prod'] : (isset($depr_map['maq y equipo explotacion']) ? $depr_map['maq y equipo explotacion'] : 0.00));
                 } else if ($nro_cuenta === '902237') {
@@ -223,24 +232,135 @@ trait ValidacionCuentasPTTrait
                 $cant_sin_proc  = $sin_proc_info ? $sin_proc_info['cant'] : 0;
                 $tiene_sin_proc = ($cant_sin_proc > 0);
 
+                $sin_prod_info  = $cif_sin_prod_map[$nro_cuenta] ?? null;
+                $saldo_sin_prod = $sin_prod_info ? $sin_prod_info['total'] : 0.00;
+                $cant_sin_prod  = $sin_prod_info ? $sin_prod_info['cant'] : 0;
+                $tiene_sin_prod = ($cant_sin_prod > 0);
+                $det_sin_prod   = $sin_prod_info ? $sin_prod_info['detalles'] : [];
+
                 $lista_cuentas[] = [
-                    'nro_cuenta'        => $nro_cuenta,
-                    'nombre_cuenta'     => $nombre_cuenta,
-                    'sumas_debe'        => $sumas_debe,
-                    'sumas_haber'       => $sumas_haber,
-                    'haber_kardex'      => $haber_kx,
-                    'haber_considerado' => $haber_no_kx,
-                    'saldo_contable'    => $saldo_contable,
-                    'costo_prorateado'  => $costo_prorateado,
-                    'costo_calculado'   => $costo_calculado,
-                    'saldo_sin_proceso' => $saldo_sin_proc,
-                    'cant_sin_proceso'  => $cant_sin_proc,
-                    'tiene_sin_proceso' => $tiene_sin_proc,
-                    'diferencia'        => $diferencia,
-                    'cuadrado'          => $cuadrado,
-                    'estado'            => $cuadrado ? 'COINCIDE' : 'DIFERENCIA'
+                    'nro_cuenta'             => $nro_cuenta,
+                    'nombre_cuenta'          => $nombre_cuenta,
+                    'sumas_debe'             => $sumas_debe,
+                    'sumas_haber'            => $sumas_haber,
+                    'haber_kardex'           => $haber_kx,
+                    'haber_considerado'      => $haber_no_kx,
+                    'saldo_contable'         => $saldo_contable,
+                    'costo_prorateado'       => $costo_prorateado,
+                    'costo_calculado'        => $costo_calculado,
+                    'saldo_sin_proceso'      => $saldo_sin_proc,
+                    'cant_sin_proceso'       => $cant_sin_proc,
+                    'tiene_sin_proceso'      => $tiene_sin_proc,
+                    'saldo_sin_produccion'   => $saldo_sin_prod,
+                    'cant_sin_produccion'    => $cant_sin_prod,
+                    'tiene_sin_produccion'   => $tiene_sin_prod,
+                    'detalle_sin_produccion' => $det_sin_prod,
+                    'tiene_registros_cif'    => ((isset($cif_map[$nro_cuenta]) && abs($cif_map[$nro_cuenta]) >= 0.01) || $tiene_sin_proc),
+                    'diferencia'             => $diferencia,
+                    'cuadrado'               => $cuadrado,
+                    'estado'                 => $cuadrado ? 'COINCIDE' : 'DIFERENCIA'
                 ];
             }
+        }
+
+        // 8.1 Cruce complementario (FULL OUTER): incorporar cuentas 90* con monto operativo/calculado o sin proceso que no existen en el Balance
+        $depr_por_cuenta = [
+            '902232' => isset($depr_map['maquinaria-leasing']) ? $depr_map['maquinaria-leasing'] : 0.00,
+            '902233' => $this->obtenerDepreciacionEdificacionesProduccionPT($depr_map),
+            '902234' => isset($depr_map['maquinaria y equipo de explotacion - prod']) ? $depr_map['maquinaria y equipo de explotacion - prod'] : (isset($depr_map['maquinaria y equipo - prod']) ? $depr_map['maquinaria y equipo - prod'] : (isset($depr_map['maq y equipo explotacion']) ? $depr_map['maq y equipo explotacion'] : 0.00)),
+            '902237' => isset($depr_map['equipos diversos - prod']) ? $depr_map['equipos diversos - prod'] : (isset($depr_map['equipos diversos - otros']) ? $depr_map['equipos diversos - otros'] : (isset($depr_map['equipos diversos - procesamiento']) ? $depr_map['equipos diversos - procesamiento'] : 0.00)),
+            '902238' => isset($depr_map['software - prod']) ? $depr_map['software - prod'] : 0.00,
+        ];
+
+        $cuentas_candidatas = array_unique(array_merge(
+            array_keys($cif_map),
+            array_keys($cif_sin_proceso_map),
+            array_keys($costo_calculado_map),
+            array_keys($depr_por_cuenta),
+            ['902111']
+        ));
+
+        $cuentas_faltantes = [];
+        foreach ($cuentas_candidatas as $cta_cand) {
+            $cta_cand = trim((string) $cta_cand);
+            if ($cta_cand === '' || strpos($cta_cand, '90') !== 0 || in_array($cta_cand, $cuentas_excluidas) || isset($cuentas_procesadas[$cta_cand])) {
+                continue;
+            }
+
+            if ($cta_cand === '902111') {
+                $costo_pror_f = $total_sueldo;
+            } elseif (isset($depr_por_cuenta[$cta_cand])) {
+                $costo_pror_f = $depr_por_cuenta[$cta_cand];
+            } else {
+                $costo_pror_f = isset($cif_map[$cta_cand]) ? $cif_map[$cta_cand] : 0.00;
+            }
+
+            $costo_calc_f   = isset($costo_calculado_map[$cta_cand]) ? round($costo_calculado_map[$cta_cand], 2) : 0.00;
+            $sin_proc_f     = $cif_sin_proceso_map[$cta_cand] ?? null;
+            $saldo_sin_pr_f = $sin_proc_f ? $sin_proc_f['total'] : 0.00;
+            $cant_sin_pr_f  = $sin_proc_f ? $sin_proc_f['cant'] : 0;
+
+            if (abs($costo_pror_f) < 0.01 && abs($costo_calc_f) < 0.01 && $cant_sin_pr_f === 0) {
+                continue;
+            }
+
+            $cuentas_faltantes[$cta_cand] = [
+                'costo_prorateado'  => round($costo_pror_f, 2),
+                'costo_calculado'   => $costo_calc_f,
+                'saldo_sin_proceso' => $saldo_sin_pr_f,
+                'cant_sin_proceso'  => $cant_sin_pr_f,
+                'tiene_sin_proceso' => ($cant_sin_pr_f > 0),
+            ];
+        }
+
+        if (!empty($cuentas_faltantes)) {
+            $nombres_ctas = $this->obtenerNombresCuentasContables($cod_empr, $anioNum, array_keys($cuentas_faltantes), $fechainicio, $fechafin);
+
+            foreach ($cuentas_faltantes as $nro_cta_f => $info_f) {
+                $costo_prorateado = $info_f['costo_prorateado'];
+                $costo_calculado  = $info_f['costo_calculado'];
+                $diferencia       = round(0.00 - $costo_prorateado, 2);
+                $cuadrado         = (abs($diferencia) < 0.01);
+
+                if ($cuadrado) {
+                    $cant_coinciden++;
+                } else {
+                    $cant_diferencias++;
+                }
+
+                $total_prorrateado += $costo_prorateado;
+                $total_calculado   += $costo_calculado;
+
+                $sin_prod_f = $cif_sin_prod_map[$nro_cta_f] ?? null;
+
+                $lista_cuentas[] = [
+                    'nro_cuenta'             => $nro_cta_f,
+                    'nombre_cuenta'          => $nombres_ctas[$nro_cta_f] ?? 'Cuenta sin asiento contable',
+                    'sumas_debe'             => 0.00,
+                    'sumas_haber'            => 0.00,
+                    'haber_kardex'           => 0.00,
+                    'haber_considerado'      => 0.00,
+                    'saldo_contable'         => 0.00,
+                    'costo_prorateado'       => $costo_prorateado,
+                    'costo_calculado'        => $costo_calculado,
+                    'saldo_sin_proceso'      => $info_f['saldo_sin_proceso'],
+                    'cant_sin_proceso'       => $info_f['cant_sin_proceso'],
+                    'tiene_sin_proceso'      => $info_f['tiene_sin_proceso'],
+                    'saldo_sin_produccion'   => $sin_prod_f ? $sin_prod_f['total'] : 0.00,
+                    'cant_sin_produccion'    => $sin_prod_f ? $sin_prod_f['cant'] : 0,
+                    'tiene_sin_produccion'   => ($sin_prod_f && $sin_prod_f['cant'] > 0),
+                    'detalle_sin_produccion' => $sin_prod_f ? $sin_prod_f['detalles'] : [],
+                    'tiene_registros_cif'    => ((isset($cif_map[$nro_cta_f]) && abs($cif_map[$nro_cta_f]) >= 0.01) || $info_f['tiene_sin_proceso']),
+                    'diferencia'             => $diferencia,
+                    'cuadrado'               => $cuadrado,
+                    'estado'                 => $cuadrado ? 'COINCIDE' : 'DIFERENCIA'
+                ];
+            }
+
+            // Ordenar lista final por número de cuenta ascendente
+            usort($lista_cuentas, function ($a, $b) {
+                return strcmp($a['nro_cuenta'], $b['nro_cuenta']);
+            });
         }
 
         $total_saldo_contable = round($total_debe - $total_haber_considerado, 2);
@@ -260,6 +380,9 @@ trait ValidacionCuentasPTTrait
             'total_calculado'       => $total_calculado,
             'total_sin_proceso'     => $total_general_sin_proceso,
             'cant_sin_proceso'      => $cant_general_sin_proceso,
+            'total_sin_produccion'  => round($total_general_sin_prod, 2),
+            'cant_sin_produccion'   => $cant_general_sin_prod,
+            'lista_sin_produccion'  => $lista_sin_produccion,
             'diferencia_total'      => $diferencia_total,
             'cuadrado_global'       => (abs($diferencia_total) < 0.01),
             'cant_coinciden'        => $cant_coinciden,
@@ -267,6 +390,187 @@ trait ValidacionCuentasPTTrait
             'cant_total_cuentas'    => count($lista_cuentas),
             'lista_cuentas'         => $lista_cuentas
         ];
+    }
+
+    /**
+     * Detecta registros en dbo.Cif_Produccion asignados a un proceso específico (distinto de los pools
+     * globales PERMAI, ENERGIA, ORDEN_COMPRA, REMUNERACION) en un centro donde no existe producción
+     * registrada en el periodo, respetando las reglas de redirección de centro de web.servicio_cif_produccion.
+     *
+     * @param string $cod_empr
+     * @param string $fechainicio YYYY-MM-DD
+     * @param string $fechafin YYYY-MM-DD
+     * @return array
+     */
+    protected function detectarCifSinProduccion($cod_empr, $fechainicio, $fechafin)
+    {
+        $cif_rows = DB::connection('sqlsrv')->select("
+            SELECT LTRIM(RTRIM(COD_CENTRO)) AS cod_centro,
+                   LTRIM(RTRIM(PROCESO)) AS proceso,
+                   LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) AS cta,
+                   COUNT(*) AS cant,
+                   SUM(CAST(saldo AS FLOAT)) AS total_cif
+            FROM dbo.Cif_Produccion (NOLOCK)
+            WHERE COD_EMPR = ?
+              AND FEC_PERIODO BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+              AND PROCESO IS NOT NULL
+              AND LTRIM(RTRIM(PROCESO)) <> ''
+              AND UPPER(LTRIM(RTRIM(PROCESO))) NOT IN ('PERMAI', 'ENERGIA', 'ORDEN_COMPRA', 'REMUNERACION')
+            GROUP BY LTRIM(RTRIM(COD_CENTRO)), LTRIM(RTRIM(PROCESO)), LTRIM(RTRIM(TXT_CUENTA_CONTABLE))
+            HAVING ABS(SUM(CAST(saldo AS FLOAT))) > 0.009
+            ORDER BY LTRIM(RTRIM(COD_CENTRO)), LTRIM(RTRIM(PROCESO)), LTRIM(RTRIM(TXT_CUENTA_CONTABLE))
+        ", [$cod_empr, $fechainicio, $fechafin]);
+
+        if (empty($cif_rows)) {
+            return [
+                'por_cuenta'    => [],
+                'lista'         => [],
+                'total_general' => 0.00,
+                'cant_general'  => 0,
+            ];
+        }
+
+        // Producciones reales registradas en el periodo por centro y proceso
+        $prod_rows = DB::connection('sqlsrv')->select("
+            SELECT LTRIM(RTRIM(COD_CENTRO)) AS cod_centro,
+                   MAX(LTRIM(RTRIM(NOM_CENTRO))) AS nom_centro,
+                   UPPER(REPLACE(LTRIM(RTRIM(PROCESO)), ' ', '')) AS proc_norm,
+                   COUNT(*) AS cant
+            FROM dbo.tb_DatosKardex (NOLOCK)
+            WHERE COD_EMPR = ?
+              AND COD_EMPR = COD_EMPR_PROPIETARIO
+              AND FEC_EMISION BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+              AND TIPO = 'E'
+              AND (OPERACION LIKE '%PRODUCCION%' OR ISNULL(COD_PRODUCCION, '') <> '')
+              AND ISNULL(LTRIM(RTRIM(PROCESO)), '') <> ''
+            GROUP BY LTRIM(RTRIM(COD_CENTRO)), UPPER(REPLACE(LTRIM(RTRIM(PROCESO)), ' ', ''))
+        ", [$cod_empr, $fechainicio, $fechafin]);
+
+        $prod_map = [];
+        $nombres_centro = [
+            'CEN0000000000001' => 'CHICLAYO',
+            'CEN0000000000002' => 'LIMA',
+            'CEN0000000000004' => 'RIOJA',
+            'CEN0000000000006' => 'BELLAVISTA',
+        ];
+        foreach ($prod_rows as $pr) {
+            $cen   = trim((string) $pr->cod_centro);
+            $pnorm = strtoupper(str_replace(' ', '', trim((string) $pr->proc_norm)));
+            $prod_map[$cen . '|' . $pnorm] = intval($pr->cant);
+            if (!empty($pr->nom_centro)) {
+                $nombres_centro[$cen] = trim((string) $pr->nom_centro);
+            }
+        }
+
+        $por_cuenta    = [];
+        $lista         = [];
+        $total_general = 0.00;
+        $cant_general  = 0;
+
+        foreach ($cif_rows as $cr) {
+            $cen       = trim((string) $cr->cod_centro);
+            $proc      = trim((string) $cr->proceso);
+            $proc_norm = strtoupper(str_replace(' ', '', $proc));
+            $cta       = trim((string) $cr->cta);
+            $cant      = intval($cr->cant);
+            $monto     = round(floatval($cr->total_cif), 2);
+
+            // Reglas de absorción de centro de web.servicio_cif_produccion
+            $cen_efectivo = $cen;
+            if ($cod_empr === 'IACHEM0000010394' && $cen === 'CEN0000000000006') {
+                $cen_efectivo = 'CEN0000000000001';
+            } elseif ($cod_empr === 'IACHEM0000007086' && $cen === 'CEN0000000000001' && $proc_norm !== 'EMBOLSADO') {
+                $cen_efectivo = 'CEN0000000000004';
+            }
+
+            if (isset($prod_map[$cen_efectivo . '|' . $proc_norm])) {
+                continue;
+            }
+
+            $nom_centro = $nombres_centro[$cen] ?? $cen;
+            $item = [
+                'cod_centro' => $cen,
+                'nom_centro' => $nom_centro,
+                'proceso'    => $proc,
+                'nro_cuenta' => $cta,
+                'cant'       => $cant,
+                'total'      => $monto,
+            ];
+            $lista[] = $item;
+
+            if (!isset($por_cuenta[$cta])) {
+                $por_cuenta[$cta] = [
+                    'total'    => 0.00,
+                    'cant'     => 0,
+                    'detalles' => [],
+                ];
+            }
+            $por_cuenta[$cta]['total']      = round($por_cuenta[$cta]['total'] + $monto, 2);
+            $por_cuenta[$cta]['cant']      += $cant;
+            $por_cuenta[$cta]['detalles'][] = $item;
+
+            $total_general = round($total_general + $monto, 2);
+            $cant_general += $cant;
+        }
+
+        return [
+            'por_cuenta'    => $por_cuenta,
+            'lista'         => $lista,
+            'total_general' => $total_general,
+            'cant_general'  => $cant_general,
+        ];
+    }
+
+    /**
+     * Obtiene los nombres de cuentas contables (WEB.cuentacontables con respaldo en dbo.Cif_Produccion)
+     * para cuentas operativas que no vinieron en el Balance de Comprobación.
+     *
+     * @param string $cod_empr
+     * @param int    $anio
+     * @param array  $cuentas
+     * @param string $fechainicio
+     * @param string $fechafin
+     * @return array
+     */
+    private function obtenerNombresCuentasContables($cod_empr, $anio, $cuentas, $fechainicio, $fechafin)
+    {
+        $nombres_map = [];
+        if (empty($cuentas)) {
+            return $nombres_map;
+        }
+
+        $placeholders = implode(',', array_fill(0, count($cuentas), '?'));
+        $rows = DB::connection('sqlsrv')->select("
+            SELECT LTRIM(RTRIM(nro_cuenta)) AS nro_cuenta, MAX(LTRIM(RTRIM(nombre))) AS nombre
+            FROM WEB.cuentacontables WITH (NOLOCK)
+            WHERE empresa_id = ? AND anio = ? AND LTRIM(RTRIM(nro_cuenta)) IN ($placeholders)
+            GROUP BY LTRIM(RTRIM(nro_cuenta))
+        ", array_merge([$cod_empr, (int) $anio], $cuentas));
+
+        foreach ($rows as $r) {
+            if (!empty(trim((string) $r->nombre))) {
+                $nombres_map[trim((string) $r->nro_cuenta)] = trim((string) $r->nombre);
+            }
+        }
+
+        $faltantes = array_values(array_diff($cuentas, array_keys($nombres_map)));
+        if (!empty($faltantes)) {
+            $ph2 = implode(',', array_fill(0, count($faltantes), '?'));
+            $rows_cif = DB::connection('sqlsrv')->select("
+                SELECT LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) AS nro_cuenta, MAX(LTRIM(RTRIM(nombre))) AS nombre
+                FROM dbo.Cif_Produccion WITH (NOLOCK)
+                WHERE COD_EMPR = ? AND FEC_PERIODO BETWEEN ? AND ? AND LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) IN ($ph2)
+                GROUP BY LTRIM(RTRIM(TXT_CUENTA_CONTABLE))
+            ", array_merge([$cod_empr, $fechainicio, $fechafin], $faltantes));
+
+            foreach ($rows_cif as $rc) {
+                if (!empty(trim((string) $rc->nombre))) {
+                    $nombres_map[trim((string) $rc->nro_cuenta)] = trim((string) $rc->nombre);
+                }
+            }
+        }
+
+        return $nombres_map;
     }
 
     /**
@@ -438,7 +742,8 @@ trait ValidacionCuentasPTTrait
             }
 
             if (isset($depr_map['maquinaria-leasing'])) $map_calculado['902232'] = $depr_map['maquinaria-leasing'];
-            if (isset($depr_map['edificaciones produccion'])) $map_calculado['902233'] = $depr_map['edificaciones produccion'];
+            $depr_edi_pt = $this->obtenerDepreciacionEdificacionesProduccionPT($depr_map);
+            if ($depr_edi_pt > 0) $map_calculado['902233'] = $depr_edi_pt;
             if (isset($depr_map['maquinaria y equipo de explotacion - prod'])) $map_calculado['902234'] = $depr_map['maquinaria y equipo de explotacion - prod'];
             if (isset($depr_map['equipos diversos - prod'])) $map_calculado['902237'] = $depr_map['equipos diversos - prod'];
             if (isset($depr_map['software - prod'])) $map_calculado['902238'] = $depr_map['software - prod'];
@@ -448,6 +753,21 @@ trait ValidacionCuentasPTTrait
         }
 
         return $map_calculado;
+    }
+
+    /**
+     * Suma la depreciación de Edificaciones de Producción (cuenta 902233) consolidando
+     * la clasificación histórica ('Edificaciones Produccion') y la vigente desde Noviembre 2026 ('Edificaciones').
+     * Nota: $depr_map ya viene filtrado previamente por centro_costo = 'Produccion'.
+     *
+     * @param array $depr_map
+     * @return float
+     */
+    private function obtenerDepreciacionEdificacionesProduccionPT($depr_map)
+    {
+        return floatval(isset($depr_map['edificaciones produccion']) ? $depr_map['edificaciones produccion'] : 0.00)
+             + floatval(isset($depr_map['depreciación de edificaciones-produc']) ? $depr_map['depreciación de edificaciones-produc'] : 0.00)
+             + floatval(isset($depr_map['edificaciones']) ? $depr_map['edificaciones'] : 0.00);
     }
 
     /**

@@ -326,17 +326,22 @@ trait CostoProduccionRecalculoTraits
         $proc_clean_casc = str_replace(' ', '', strtoupper($codProceso));
         if ($proc_clean_casc === 'PILADO' || $proc_clean_casc === 'COMPACTADO') {
             $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
-            $casc_row = DB::connection('sqlsrv')->select("
+            $sqlCasc = "
                 SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                 FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                 WHERE TIPO_KX = 'CASCARILLA'
                   AND TIPO = 'E'
-                  AND FEC_EMISION BETWEEN ? AND ? 
-                  AND COD_EMPR = ? 
-                  AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                  AND FEC_EMISION BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+                  AND COD_EMPR = CAST(? AS VARCHAR(16))
                   AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                   AND COD_ACTIVO = 1
-            ", [$fecha_ini, $fecha_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+            ";
+            $paramsCasc = [$fecha_ini, $fecha_fin, $cod_empr];
+            if ($cod_centro_query !== '') {
+                $sqlCasc .= " AND COD_CENTRO = CAST(? AS VARCHAR(16)) ";
+                $paramsCasc[] = $cod_centro_query;
+            }
+            $casc_row = DB::connection('sqlsrv')->select($sqlCasc, $paramsCasc);
             
             $costo_cascarilla_total = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
             

@@ -72,6 +72,56 @@ trait CostoMaquilaTraits
 
         $datos = array_values($datos);
 
+        // 2.0 PRECARGA EN MEMORIA PARA TRANSFERENCIAS LOCALES (evita N+1 de >1,500 consultas con VARCHAR(MAX) sobre tb_DatosKardex)
+        $mapaOrdenRefTransfLocal = [];
+        $mapaSalidasTransfLocal  = [];
+        $hayTransfLocalIngreso   = false;
+        foreach ($datos as $rCheckTl) {
+            if (strtoupper(trim($rCheckTl["TIPO"] ?? '')) === 'E' && stripos((string) ($rCheckTl["OPERACION"] ?? ''), 'TRANSFERENCIA LOCAL') !== false) {
+                $hayTransfLocalIngreso = true;
+                break;
+            }
+        }
+        if ($hayTransfLocalIngreso) {
+            // Precargar ORDEN_REF faltantes desde tb_DatosKardex en 1 sola consulta acotada por empresa/centro/periodo
+            $rowsRefTl = DB::connection('sqlsrv')->select("
+                SELECT LTRIM(RTRIM(COD_REGISTRO_INVENTARIO)) AS COD_REG, LTRIM(RTRIM(ORDEN_REF)) AS ORDEN_REF
+                FROM dbo.tb_DatosKardex WITH (NOLOCK)
+                WHERE COD_EMPR = CAST(? AS CHAR(16))
+                  AND COD_CENTRO = CAST(? AS CHAR(16))
+                  AND FEC_EMISION BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+                  AND TIPO = 'E'
+                  AND OPERACION LIKE '%TRANSFERENCIA LOCAL%'
+                  AND ISNULL(ORDEN_REF, '') <> ''
+            ", [$cod_empr, $cod_centro, $fecha_ini, $fecha_fin]);
+            foreach ($rowsRefTl as $rr) {
+                $mapaOrdenRefTransfLocal[$rr->COD_REG] = $rr->ORDEN_REF;
+            }
+
+            // Precargar salidas ya registradas en ALM.REGISTRO_KARDEX para transferencias locales del periodo en 1 sola consulta
+            $rowsSalTl = DB::connection('sqlsrv')->select("
+                SELECT
+                    LTRIM(RTRIM(R.ORDEN_REF)) AS ORDEN_REF,
+                    LTRIM(RTRIM(R.COD_PRODUCTO)) AS COD_PRODUCTO,
+                    LTRIM(RTRIM(R.TIPO_KX)) AS TIPO_KX,
+                    MAX(CAST(R.CAN_PRECIO_COSTO AS FLOAT)) AS CAN_PRECIO_COSTO
+                FROM ALM.REGISTRO_KARDEX R WITH (NOLOCK)
+                WHERE R.COD_EMPR = CAST(? AS VARCHAR(16))
+                  AND R.FEC_EMISION BETWEEN CONVERT(DATE, ?, 120) AND CONVERT(DATE, ?, 120)
+                  AND R.TIPO = 'S'
+                  AND R.COD_ACTIVO = 1
+                  AND R.OPERACION LIKE '%TRANSFERENCIA LOCAL%'
+                  AND ISNULL(R.ORDEN_REF, '') <> ''
+                  AND ISNULL(LTRIM(RTRIM(R.TIPO_KX)), '') <> ''
+                  AND LTRIM(RTRIM(R.TIPO_KX)) NOT LIKE 'TRANSITO_%'
+                GROUP BY LTRIM(RTRIM(R.ORDEN_REF)), LTRIM(RTRIM(R.COD_PRODUCTO)), LTRIM(RTRIM(R.TIPO_KX))
+            ", [$cod_empr, $fecha_ini, $fecha_fin]);
+            foreach ($rowsSalTl as $rs) {
+                $claveTl = $rs->ORDEN_REF . '|' . $rs->COD_PRODUCTO;
+                $mapaSalidasTransfLocal[$claveTl][] = $rs;
+            }
+        }
+
         // 2.1 RESOLUCIÓN DE TIPO_KX PARA INGRESOS POR NOTA DE CRÉDITO Y ASIGNACIÓN MANUAL (KX_MANUAL)
         foreach ($datos as &$row) {
             // Prioridad absoluta: Si se especificó KX_MANUAL manualmente en tb_DatosKardex
@@ -107,7 +157,7 @@ trait CostoMaquilaTraits
                               AND R.TIPO_KX IS NOT NULL
                               AND R.TIPO_KX <> '' {$filtroKxLimaMaq}
                         ) AS TX
-                        WHERE T1.COD_REGISTRO_INVENTARIO = ?
+                        WHERE T1.COD_REGISTRO_INVENTARIO = CAST(? AS VARCHAR(16))
                           AND TX.TIPO_KX IS NOT NULL
                           AND TX.TIPO_KX <> ''
                         ORDER BY TX.TIPO_KX DESC
@@ -122,35 +172,18 @@ trait CostoMaquilaTraits
                 }
             }
 
-            // 2.2 RESOLUCIÓN DE TIPO_KX PARA INGRESOS POR TRANSFERENCIA LOCAL
+            // 2.2 RESOLUCIÓN DE TIPO_KX PARA INGRESOS POR TRANSFERENCIA LOCAL (búsqueda O(1) sobre caché precargada)
             if ($tipo === 'E' && stripos($operacion, 'TRANSFERENCIA LOCAL') !== false) {
                 $ordenRef = trim($row["ORDEN_REF"] ?? '');
                 $codRegInv = trim($row["COD_REGISTRO_INVENTARIO"] ?? '');
-                if (empty($ordenRef) && !empty($codRegInv)) {
-                    $ordenRef = DB::connection('sqlsrv')->table('dbo.tb_DatosKardex')
-                        ->where('COD_REGISTRO_INVENTARIO', $codRegInv)
-                        ->value('ORDEN_REF') ?? '';
-                    if (!empty($ordenRef)) {
-                        $row["ORDEN_REF"] = $ordenRef;
-                    }
+                if (empty($ordenRef) && !empty($codRegInv) && isset($mapaOrdenRefTransfLocal[$codRegInv])) {
+                    $ordenRef = $mapaOrdenRefTransfLocal[$codRegInv];
+                    $row["ORDEN_REF"] = $ordenRef;
                 }
                 if (!empty($ordenRef)) {
                     $codProd = trim($row["COD_PRODUCTO"] ?? '');
-                    $codEmprFiltro = trim($row["COD_EMPR"] ?? $cod_empr);
-                    $resSalidas = DB::connection('sqlsrv')->select("
-                        SELECT LTRIM(RTRIM(R.TIPO_KX)) AS TIPO_KX, MAX(CAST(R.CAN_PRECIO_COSTO AS FLOAT)) AS CAN_PRECIO_COSTO
-                        FROM ALM.REGISTRO_KARDEX R (NOLOCK)
-                        INNER JOIN dbo.tb_DatosKardex D (NOLOCK) ON R.COD_REGISTRO_INVENTARIO = D.COD_REGISTRO_INVENTARIO
-                        WHERE D.ORDEN_REF = ?
-                          AND D.TIPO = 'S'
-                          AND D.COD_PRODUCTO = ?
-                          AND D.COD_EMPR = ?
-                          AND R.TIPO = 'S'
-                          AND R.COD_ACTIVO = 1
-                          AND ISNULL(LTRIM(RTRIM(R.TIPO_KX)), '') <> ''
-                          AND LTRIM(RTRIM(R.TIPO_KX)) NOT LIKE 'TRANSITO_%'
-                        GROUP BY LTRIM(RTRIM(R.TIPO_KX))
-                    ", [$ordenRef, $codProd, $codEmprFiltro]);
+                    $claveTl = $ordenRef . '|' . $codProd;
+                    $resSalidas = isset($mapaSalidasTransfLocal[$claveTl]) ? $mapaSalidasTransfLocal[$claveTl] : [];
 
                     // Solo pre-asignar proceso único cuando la salida pertenece a un único TIPO_KX;
                     // si la salida fue dividida en 2+ procesos, delegar la división exacta a LlenarMateriaPrimaKardex.

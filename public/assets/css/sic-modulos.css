@@ -2761,6 +2761,11 @@ input.form-control.sic-buscador::placeholder,
     font-weight: 600;
     color: #0f254a;
 }
+#resumencosto .sic-tabulator .tabulator-cell.sic-num {
+    white-space: nowrap;
+    text-overflow: clip;
+    overflow: visible;
+}
 
 
 /* ── Módulo Costo Producción vs 90 (gestion-costo-produccion-vs-90) ───── */

@@ -1319,6 +1319,64 @@ $(function () {
         });
     });
 
+    // Eliminar registros de Cif Producción vía AJAX (cuando Saldo Contable = 0.00)
+    $(document).on('click', '.btn-eliminar-cif', function (e) {
+        e.preventDefault();
+
+        var $btn         = $(this);
+        var codEmpr      = $btn.data('empresa') || '';
+        var nomEmpr      = $btn.data('nom-empresa') || codEmpr;
+        var anio         = $btn.data('anio') || '';
+        var mes          = $btn.data('mes') || '';
+        var cuenta       = $btn.data('cuenta') || '';
+        var nombre       = $btn.data('nombre') || '';
+        var costoPror    = parseFloat($btn.data('costo-prorateado')) || 0;
+        var saldoSinProc = parseFloat($btn.data('saldo-sin-proceso')) || 0;
+        var montoTotal   = costoPror + saldoSinProc;
+
+        if (!codEmpr || !anio || !mes || !cuenta) {
+            mostrarAlerta('warning', 'Validación', 'Faltan datos requeridos para eliminar el registro CIF.');
+            return;
+        }
+
+        var periodoTxt = anio + '-' + pad(mes, 2);
+        var montoTxt   = fmtMoneda(montoTotal);
+
+        window.sicConfirmar({
+            title: '¿Eliminar registros CIF?',
+            text: 'Se eliminarán los registros de la cuenta ' + cuenta + ' (' + nombre + ') en dbo.Cif_Produccion para ' + nomEmpr + ' (' + periodoTxt + ') por ' + montoTxt + '. ¿Desea continuar?',
+            icon: 'warning',
+            confirmText: 'Sí, eliminar CIF',
+            cancelText: 'Cancelar'
+        }, function () {
+            window.sicAjaxPost(ruta('/procesar-kardex/cif-produccion/eliminar'), {
+                _token:   token(),
+                idopcion: idopcion(),
+                cod_empr: codEmpr,
+                anio:     anio,
+                mes:      mes,
+                cuenta:   cuenta
+            }, {
+                mensaje: 'Eliminando registros en dbo.Cif_Produccion…',
+                onSuccess: function (res) {
+                    if (res && res.success) {
+                        window.sicToast(res.message || 'Registros eliminados de Cif_Produccion exitosamente.', 'success');
+
+                        // Recargar el modal de conciliación PT preservando el ámbito original (empresa o TOD)
+                        var emprRecarga = $(elModalConcPt).data('cod_empr') || codEmpr;
+                        var anioRecarga = $(elModalConcPt).data('anio') || anio;
+                        var mesRecarga  = $(elModalConcPt).data('mes') || mes;
+                        if (emprRecarga && anioRecarga && mesRecarga) {
+                            abrirModalValidacionCuenta90(emprRecarga, anioRecarga, mesRecarga);
+                        }
+                    } else {
+                        mostrarAlerta('error', 'No se pudo eliminar', (res && res.message) ? res.message : 'No se pudo eliminar el registro CIF.');
+                    }
+                }
+            });
+        });
+    });
+
     // -------------------------------------------------------------------------
     // Arranque inicial
     // -------------------------------------------------------------------------
