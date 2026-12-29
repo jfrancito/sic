@@ -187,11 +187,38 @@
 
 	// Auto-enfocar el buscador de Select2 al abrir (compatible con modales Bootstrap 5)
 	if (window.jQuery) {
+		var _s2LastMouseX = null;
+		var _s2LastMouseY = null;
+
 		$(document).on('select2:open', function () {
 			setTimeout(function () {
 				var field = document.querySelector('.select2-container--open .select2-search__field');
 				if (field) { field.focus(); }
 			}, 10);
+		});
+
+		// Evitar que el scroll con teclado en Select2 dispare mouseenter falso y devuelva el cursor arriba
+		$(document).on('keydown', '.select2-search__field, .select2-selection', function (e) {
+			if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'PageUp') {
+				var $opts = $('.select2-container--open .select2-results__options');
+				if ($opts.length) {
+					$opts.addClass('sic-s2-keyboard');
+					requestAnimationFrame(function () {
+						var active = $opts.find('.select2-results__option--highlighted')[0];
+						if (active && typeof active.scrollIntoView === 'function') {
+							active.scrollIntoView({ block: 'nearest' });
+						}
+					});
+				}
+			}
+		});
+
+		$(document).on('mousemove', function (e) {
+			if (_s2LastMouseX !== null && (_s2LastMouseX !== e.clientX || _s2LastMouseY !== e.clientY)) {
+				$('.select2-results__options.sic-s2-keyboard').removeClass('sic-s2-keyboard');
+			}
+			_s2LastMouseX = e.clientX;
+			_s2LastMouseY = e.clientY;
 		});
 	}
 
@@ -605,9 +632,9 @@
 			.filter(function (def) { return def && def.field && def.download !== false; });
 
 		var rows = tabla.getData('active') || [];
-		var widths = cols.map(function (c) { return Math.max(String(c.title || c.field).length + 4, 12); });
+		var widths = cols.map(function (c) { return Math.max(String(c.titleDownload || c.title || c.field).length + 4, 12); });
 
-		var headerRow = ws.addRow(cols.map(function (c) { return c.title || c.field; }));
+		var headerRow = ws.addRow(cols.map(function (c) { return c.titleDownload || c.title || c.field; }));
 		headerRow.height = 26;
 		headerRow.eachCell(function (cell) {
 			cell.font = { name: 'Calibri', size: 11, bold: true, color: { argb: 'FFFFFFFF' } };
@@ -711,6 +738,45 @@
 			}
 		}, 100);
 	};
+
+	// ✅ Keep-Alive silencioso de sesión y sincronización de token CSRF (cada 15 min o al volver a la pestaña)
+	if (window.jQuery && document.getElementById('token')) {
+		var _sicLastKeepAlive = Date.now();
+		var _sicKeepAliveIntervalMs = 15 * 60 * 1000;
+		var _sicKeepAliveTimer = null;
+
+		var _sicEnviarKeepAlive = function () {
+			_sicLastKeepAlive = Date.now();
+			var url = (window.baseUrl || '').replace(/\/$/, '') + '/keep-alive';
+			$.ajax({
+				url: url,
+				method: 'GET',
+				dataType: 'json',
+				cache: false
+			}).done(function (res) {
+				if (res && res.csrf) {
+					$('meta[name="csrf-token"]').attr('content', res.csrf);
+					$('#token').val(res.csrf);
+					$('input[name="_token"]').val(res.csrf);
+				}
+			}).fail(function (xhr) {
+				if (xhr && (xhr.status === 401 || xhr.status === 419)) {
+					if (_sicKeepAliveTimer) {
+						clearInterval(_sicKeepAliveTimer);
+						_sicKeepAliveTimer = null;
+					}
+				}
+			});
+		};
+
+		_sicKeepAliveTimer = setInterval(_sicEnviarKeepAlive, _sicKeepAliveIntervalMs);
+
+		document.addEventListener('visibilitychange', function () {
+			if (document.visibilityState === 'visible' && (Date.now() - _sicLastKeepAlive) > (10 * 60 * 1000)) {
+				_sicEnviarKeepAlive();
+			}
+		});
+	}
 
 })();
 

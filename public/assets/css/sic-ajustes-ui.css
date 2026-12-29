@@ -1,0 +1,50 @@
+/* =========================================================================
+   Ajustes globales de UI SIC (archivo independiente para evitar conflictos
+   de merge en sic-modulos.css). Se carga después de sic-modulos.css.
+   ========================================================================= */
+
+/* 1. Select2 con ícono izquierdo en paneles de asiento (Registro Diario, etc.) */
+.sic-asiento-panel .select2-container .select2-selection--single {
+    padding-left: 48px !important;
+}
+.sic-asiento-panel .select2-container--default .select2-selection--single .select2-selection__rendered {
+    padding-left: 0 !important;
+}
+.sic-asiento-panel .select2-container--default .select2-selection--single .select2-selection__clear {
+    float: right !important;
+    margin-right: 18px !important;
+    margin-left: 6px !important;
+}
+
+/* 2. Alineación exacta de líneas verticales en fila de totales Tabulator (bottomCalc) */
+.sic-tabulator .tabulator-footer {
+    padding: 0 !important;
+}
+.sic-tabulator .tabulator-footer .tabulator-footer-contents {
+    padding: 8px 12px !important;
+}
+
+/* 3. Quitar borde derecho extra sobre la barra de scroll y usar scroll delgado */
+.sic-tabulator.sic-tabulator-compact .tabulator-header .tabulator-col:last-child,
+.sic-tabulator.sic-tabulator-compact .tabulator-row .tabulator-cell:last-child,
+.sic-tabulator.sic-tabulator-compact .tabulator-calcs-holder .tabulator-cell:last-child {
+    border-right: none !important;
+}
+.sic-tabulator .tabulator-tableholder {
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 #f1f5f9;
+}
+.sic-tabulator .tabulator-tableholder::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+}
+.sic-tabulator .tabulator-tableholder::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+.sic-tabulator .tabulator-tableholder::-webkit-scrollbar-thumb {
+    background: #94a3b8;
+    border-radius: 4px;
+}
+.sic-tabulator .tabulator-tableholder::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}

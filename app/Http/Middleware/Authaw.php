@@ -15,6 +15,13 @@ class Authaw
             return $next($request);
         }
 
+        if ($request->ajax() || $request->expectsJson()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Tu sesión ha expirado. Inicia sesión nuevamente.',
+            ], 401);
+        }
+
         return redirect()->to('/login');
     }
 }

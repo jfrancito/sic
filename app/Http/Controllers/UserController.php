@@ -47,10 +47,10 @@ class UserController extends Controller
                     // Buscamos las empresas autorizadas para este usuario
                     $empresas = DB::table('WEB.userempresacentros as uec')
                         ->join('STD.EMPRESA as e', 'uec.empresa_id', '=', 'e.COD_EMPR')
-                        ->select('e.COD_EMPR', 'e.NOM_EMPR')
+                        ->select('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                         ->where('uec.usuario_id', $user->id)
                         ->where('uec.activo', 1)
-                        ->groupBy('e.COD_EMPR', 'e.NOM_EMPR')
+                        ->groupBy('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                         ->orderBy('e.COD_EMPR', 'asc')
                         ->get();
 
@@ -75,6 +75,7 @@ class UserController extends Controller
                         $this->loadUserPermissions($user);
 
                         Session::forget(['auth_user', 'auth_empresas']);
+                        $request->session()->regenerate();
 
                         return redirect()->intended('/bienvenido')->with('success', 'Bienvenido, ' . $user->nombre);
                     }
@@ -105,10 +106,10 @@ class UserController extends Controller
             $user = Session::get('usuario');
             $empresas = DB::table('WEB.userempresacentros as uec')
                 ->join('STD.EMPRESA as e', 'uec.empresa_id', '=', 'e.COD_EMPR')
-                ->select('e.COD_EMPR', 'e.NOM_EMPR')
+                ->select('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                 ->where('uec.usuario_id', $user->id)
                 ->where('uec.activo', 1)
-                ->groupBy('e.COD_EMPR', 'e.NOM_EMPR')
+                ->groupBy('e.COD_EMPR', 'e.NOM_EMPR', 'e.NRO_DOCUMENTO')
                 ->orderBy('e.COD_EMPR', 'asc')
                 ->get();
 
@@ -134,6 +135,7 @@ class UserController extends Controller
                 $this->loadUserPermissions($user);
 
                 Session::forget(['auth_user', 'auth_empresas']);
+                $request->session()->regenerate();
 
                 return redirect()->intended('/bienvenido')->with('success', 'Bienvenido, ' . $user->nombre);
             }
@@ -148,11 +150,25 @@ class UserController extends Controller
     }
 
     /**
-     * Maneja el cierre de sesión.
+     * Mantiene viva la sesión activa y devuelve un token CSRF vigente (keep-alive).
      */
-    public function actionLogout()
+    public function actionKeepAlive(Request $request)
+    {
+        return response()->json([
+            'ok'   => true,
+            'csrf' => csrf_token(),
+        ]);
+    }
+
+    /**
+     * Maneja el cierre de sesión seguro (POST + CSRF).
+     */
+    public function actionLogout(Request $request)
     {
         Session::flush();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect('/login')->with('success', 'Sesión cerrada correctamente.');
     }
 

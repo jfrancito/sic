@@ -78,6 +78,11 @@
 	</div>
 	@endif
 
+	@php
+		$currentIdOpcion = request()->route('idopcion') ?? ($idopcion ?? null);
+		$esInicio = request()->is('bienvenido') || request()->is('/');
+	@endphp
+
 	<aside id="layout-menu" class="layout-menu menu-vertical menu active" data-simplebar>
 		<ul class="menu-inner">
 			<li class="menu-title small text-uppercase">
@@ -85,8 +90,8 @@
 			</li>
 
 
-			<li class="menu-item">
-				<a href="{{ route('login') }}" class="menu-link active">
+			<li class="menu-item {{ $esInicio ? 'active' : '' }}">
+				<a href="{{ route('login') }}" class="menu-link {{ $esInicio ? 'active' : '' }}">
 					<span class="material-symbols-outlined menu-icon">home</span>
 					<span class="title">Inicio</span>
 				</a>
@@ -101,27 +106,76 @@
 				@foreach($menuSession as $grupo)
 					@php
 						$opcionesAutorizadas = [];
+						$grupoActivo = false;
 						if(isset($grupo->opcion) && (is_array($grupo->opcion) || is_object($grupo->opcion))) {
 							foreach($grupo->opcion as $opcion) {
 								if(in_array($opcion->id, Session::get('listaopciones') ?? [])) {
-									$opcionesAutorizadas[] = $opcion;
+									$encodedId = Hashids::encode(substr($opcion->id, -8));
+									$pagina = trim((string) $opcion->pagina, '/');
+									$opcionActiva = ($currentIdOpcion !== null && (string) $currentIdOpcion === (string) $encodedId)
+										|| ($pagina !== '' && (request()->is($pagina) || request()->is($pagina . '/*')));
+									if ($opcionActiva) {
+										$grupoActivo = true;
+									}
+									$opcionesAutorizadas[] = [
+										'opcion'    => $opcion,
+										'encodedId' => $encodedId,
+										'activa'    => $opcionActiva,
+									];
 								}
 							}
 						}
-						
+						if (stripos(trim($grupo->nombre ?? ''), 'Diario') !== false) {
+							$ordenDiario = [
+								'Entrega de Activos'              => 1,
+								'Recepcion de Activos'            => 2,
+								'Depreciación y Asiento de Activos' => 3,
+								'Cuadro de Depreciaciones'        => 4,
+								'Transferencias Realizadas'       => 5,
+								'Activos Asignados'               => 6,
+								'Reporte Activos Fijos'           => 7,
+								'Reversión del igv'               => 8,
+								'Distribución de Costo y Gasto'   => 9,
+								'Asiento Laborales'               => 10,
+							];
+							usort($opcionesAutorizadas, function ($a, $b) use ($ordenDiario) {
+								$nomA = trim($a['opcion']->nombre ?? '');
+								$nomB = trim($b['opcion']->nombre ?? '');
+								$ordA = $ordenDiario[$nomA] ?? (is_numeric($a['opcion']->orden ?? null) ? (int) $a['opcion']->orden : 999);
+								$ordB = $ordenDiario[$nomB] ?? (is_numeric($b['opcion']->orden ?? null) ? (int) $b['opcion']->orden : 999);
+								return $ordA <=> $ordB;
+							});
+						}
 					@endphp
 					
 					@if(count($opcionesAutorizadas) > 0)
-					<li class="menu-item">
-						<a href="javascript:void(0);" class="menu-link menu-toggle">
+					<li class="menu-item {{ $grupoActivo ? 'open active' : '' }}">
+						<a href="javascript:void(0);" class="menu-link menu-toggle {{ $grupoActivo ? 'active' : '' }}">
 							<span class="material-symbols-outlined menu-icon">{{ $grupo->icono_va }}</span>
 							<span class="title">{{$grupo->nombre}}</span>
 						</a>
 						<ul class="menu-sub">
-							@foreach($opcionesAutorizadas as $opcion)
-								<li class="menu-item opcmenu">
-									<a href="{{ url('/' . $opcion->pagina . '/' . Hashids::encode(substr($opcion->id, -8))) }}"
-										class="menu-link">
+							@foreach($opcionesAutorizadas as $item)
+								@php
+									$opcion = $item['opcion'];
+									$opcionActiva = $item['activa'];
+								@endphp
+								@if($opcion->nombre == 'Entrega de Activos')
+									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
+										<span class="menu-title-text">ACTIVOS FIJOS</span>
+									</li>
+								@elseif(in_array(trim($opcion->nombre), ['Reversión del igv']))
+									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
+										<span class="menu-title-text">IGV</span>
+									</li>
+								@elseif(str_starts_with($opcion->nombre, 'Distribución de Costo'))
+									<li class="menu-title small text-uppercase" style="padding-left: 17px; margin-top: 8px; margin-bottom: 4px;">
+										<span class="menu-title-text">LABORAL</span>
+									</li>
+								@endif
+								<li class="menu-item opcmenu {{ $opcionActiva ? 'active' : '' }}">
+									<a href="{{ url('/' . $opcion->pagina . '/' . $item['encodedId']) }}"
+										class="menu-link {{ $opcionActiva ? 'active' : '' }}">
 										{{$opcion->nombre}}
 									</a>
 								</li>
@@ -138,10 +192,13 @@
 				</a>
 			</li>
 			<li class="menu-item">
-				<a href="{{ url('cerrarsession') }}" class="menu-link logout">
-					<span class="material-symbols-outlined menu-icon">logout</span>
-					<span class="title">Salir</span>
-				</a>
+				<form method="POST" action="{{ url('cerrarsession') }}" class="m-0">
+					@csrf
+					<button type="submit" class="menu-link logout w-100 text-start border-0 bg-transparent">
+						<span class="material-symbols-outlined menu-icon">logout</span>
+						<span class="title">Salir</span>
+					</button>
+				</form>
 			</li>
 		</ul>
 	</aside>
