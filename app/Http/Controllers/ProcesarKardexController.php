@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\ProcesarKardex;
+use App\Services\ProcesarKardexProcessManager;
 use App\Traits\GeneralesTraits;
 use App\Traits\ProcesarKardex\CostoCascaraTraits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\ProcesarKardex\GestionHistoricoKardexTrait;
 use App\Traits\ProcesarKardex\KardexGastosVinculadosTraits;
 use App\Traits\ProcesarKardex\KardexTransferenciaLocalTraits;
@@ -29,6 +31,7 @@ class ProcesarKardexController extends Controller
 {
     use UserTraits;
     use GeneralesTraits;
+    use EmpresaAutorizacionTrait;
     use ProcesarKardexHelpersTrait;
     use GestionHistoricoKardexTrait;
     use ValidacionCuentasPTTrait;
@@ -152,6 +155,15 @@ class ProcesarKardexController extends Controller
             return $acceso;
         }
 
+        $request->validate([
+            'cod_empr'     => 'nullable|string|max:30',
+            'cod_centro'   => 'nullable|string|max:30',
+            'anio'         => ['nullable', 'regex:/^(TOD|\d{4})$/'],
+            'mes'          => ['nullable', 'regex:/^(TOD|0?[1-9]|1[0-2])$/'],
+            'estado'       => 'nullable|in:TOD,EN_PROCESO,EXITOSO,FALLIDO',
+            'tipo_proceso' => 'nullable|in:TOD,COMPLETO,CASCARA,MAQUILAS',
+        ]);
+
         try {
             $query = ProcesarKardex::orderBy('id', 'desc')
                 ->empresa($request->input('cod_empr'))
@@ -229,6 +241,11 @@ class ProcesarKardexController extends Controller
         $codCentro   = trim((string) $request->input('cod_centro', 'TOD')) ?: 'TOD';
         $tipoProceso = (string) $request->input('tipo_proceso', 'COMPLETO');
 
+        $accesoEmpr = $this->pk_validar_acceso_empresa($codEmpr, true, false);
+        if ($accesoEmpr !== 'true') {
+            return $accesoEmpr;
+        }
+
         $empresasNombres = [
             'IACHEM0000007086' => 'INDUAMERICA COMERCIAL S.A.C.',
             'IACHEM0000010394' => 'INDUAMERICA INTERNACIONAL S.A.C.',
@@ -255,9 +272,15 @@ class ProcesarKardexController extends Controller
         $fechaIni  = date('Y-m-01', strtotime("{$anio}-{$mes}-01"));
         $fechaFin  = date('Y-m-t', strtotime("{$anio}-{$mes}-01"));
 
-        $usuario    = Session::get('usuario');
-        $codUsuario = $usuario ? (string) $usuario->id : 'SISTEMA';
-        $nomUsuario = $usuario ? (string) ($usuario->nombre ?? $usuario->name ?? 'USUARIO') : 'USUARIO';
+        $usuario = Session::get('usuario');
+        if (!$usuario || empty($usuario->id)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesión de usuario inválida o expirada. Inicie sesión nuevamente.',
+            ], 401);
+        }
+        $codUsuario = (string) $usuario->id;
+        $nomUsuario = (string) ($usuario->nombre ?? $usuario->name ?? $codUsuario);
 
         $descTipo = ($tipoProceso === 'COMPLETO')
             ? 'Completo (Cáscara y Maquilas)'
@@ -353,6 +376,12 @@ class ProcesarKardexController extends Controller
 
         try {
             $registro = ProcesarKardex::findOrFail($id);
+
+            $accesoEmpr = $this->pk_validar_acceso_empresa((string) $registro->cod_empr, true, true);
+            if ($accesoEmpr !== 'true') {
+                return $accesoEmpr;
+            }
+
             $registro->delete();
 
             return response()->json([
@@ -374,6 +403,14 @@ class ProcesarKardexController extends Controller
         if ($acceso !== 'true') {
             return $acceso;
         }
+
+        $request->validate([
+            'cod_empr'  => 'nullable|string|max:30',
+            'anio'      => 'nullable|integer|min:2020|max:2100',
+            'mes'       => 'nullable|integer|min:1|max:12',
+            'fecha_ini' => 'nullable|date',
+            'fecha_fin' => 'nullable|date',
+        ]);
 
         try {
             $codEmpr  = (string) $request->input('cod_empr', 'IACHEM0000007086');
@@ -430,6 +467,14 @@ class ProcesarKardexController extends Controller
         if ($acceso !== 'true') {
             return $acceso;
         }
+
+        $request->validate([
+            'cod_empr'  => 'nullable|string|max:30',
+            'anio'      => 'nullable|integer|min:2020|max:2100',
+            'mes'       => 'nullable|integer|min:1|max:12',
+            'fecha_ini' => 'nullable|date',
+            'fecha_fin' => 'nullable|date',
+        ]);
 
         try {
             $codEmpr  = (string) $request->input('cod_empr', 'IACHEM0000007086');
@@ -513,6 +558,13 @@ class ProcesarKardexController extends Controller
             return $acceso;
         }
 
+        $request->validate([
+            'cod_empr' => 'required|string|max:30',
+            'anio'     => 'required|integer|min:2020|max:2100',
+            'mes'      => 'required|integer|min:1|max:12',
+            'cuenta'   => 'required|string|max:20',
+        ]);
+
         try {
             $codEmpr     = trim((string) $request->input('cod_empr', ''));
             $anio        = (int) $request->input('anio');
@@ -595,6 +647,10 @@ class ProcesarKardexController extends Controller
         ]);
 
         $codEmpr       = trim((string) $request->input('cod_empr'));
+        $accesoEmpr    = $this->pk_validar_acceso_empresa($codEmpr, true, false);
+        if ($accesoEmpr !== 'true') {
+            return $accesoEmpr;
+        }
         $anio          = (int) $request->input('anio');
         $mes           = (int) $request->input('mes');
         $cuenta        = trim((string) $request->input('cuenta'));
@@ -706,6 +762,11 @@ class ProcesarKardexController extends Controller
             $mes     = (int) $validated['mes'];
             $cuenta  = trim((string) $validated['cuenta']);
 
+            $accesoEmpr = $this->pk_validar_acceso_empresa($codEmpr, true, false);
+            if ($accesoEmpr !== 'true') {
+                return $accesoEmpr;
+            }
+
             if (!str_starts_with($cuenta, '90')) {
                 return response()->json([
                     'success' => false,
@@ -778,8 +839,28 @@ class ProcesarKardexController extends Controller
             return $acceso;
         }
 
+        $usuario = Session::get('usuario');
+        $empresa = Session::get('empresa');
+        if (!$usuario || empty($usuario->id) || !$empresa || empty($empresa->COD_EMPR)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Sesión de usuario o empresa inválida.',
+            ], 401);
+        }
+
         try {
             $proceso = ProcesarKardex::findOrFail($id);
+
+            // Validar pertenencia de empresa antes de cancelar (aislamiento multi-empresa)
+            $codEmprProceso = trim((string) $proceso->cod_empr);
+            $aEmpresa       = ($codEmprProceso === 'TOD')
+                ? ['IACHEM0000007086', 'IACHEM0000010394']
+                : [$codEmprProceso];
+
+            $accesoEmpr = $this->pk_validar_acceso_empresa($codEmprProceso, true, true);
+            if ($accesoEmpr !== 'true') {
+                return $accesoEmpr;
+            }
 
             if ($proceso->estado !== 'EN_PROCESO') {
                 return response()->json([
@@ -789,33 +870,35 @@ class ProcesarKardexController extends Controller
                 ]);
             }
 
-            if (strtoupper(substr(PHP_OS, 0, 3)) === 'WIN') {
-                $idInt  = (int) $id;
-                $psKill = 'powershell -Command "Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like \'*kardex:procesar-fondo ' . $idInt . '*\' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }"';
-                @exec($psKill);
-            } else {
-                @exec('pkill -9 -f "kardex:procesar-fondo ' . (int) $id . '"');
+            // Detener el worker y confirmar que realmente finalizó antes de tocar ninguna tabla
+            $processManager = app(ProcesarKardexProcessManager::class);
+            $resDetencion   = $processManager->detenerYConfirmar((int) $id);
+
+            if (!$resDetencion['detenido']) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "No se pudo confirmar la detención del proceso #{$id}. No se modificaron saldos ni tablas para evitar corrupción de datos. " . $resDetencion['detalle'],
+                    'data'    => $proceso,
+                ], 409, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
             }
 
-            $mes      = (int) $proceso->mes;
-            $anio     = (int) $proceso->anio;
-            $fechaIni = $proceso->fecha_ini ?: date('Y-m-01', strtotime("{$anio}-{$mes}-01"));
-            $fechaFin = $proceso->fecha_fin ?: date('Y-m-t', strtotime("{$anio}-{$mes}-01"));
-
-            $aEmpresa = ($proceso->cod_empr === 'TOD')
-                ? ['IACHEM0000007086', 'IACHEM0000010394']
-                : [$proceso->cod_empr];
+            $mes         = (int) $proceso->mes;
+            $anio        = (int) $proceso->anio;
+            $fechaIni    = $proceso->fecha_ini ?: date('Y-m-01', strtotime("{$anio}-{$mes}-01"));
+            $fechaFin    = $proceso->fecha_fin ?: date('Y-m-t', strtotime("{$anio}-{$mes}-01"));
+            $tipoProceso = trim((string) ($proceso->tipo_proceso ?: 'COMPLETO')) ?: 'COMPLETO';
 
             $codCentro = $proceso->cod_centro ?: 'TOD';
             $aCentro   = ($codCentro !== 'TOD')
                 ? [$codCentro]
                 : ['CEN0000000000001', 'CEN0000000000004', 'CEN0000000000006', 'CEN0000000000002'];
 
+            // Respetar estrictamente $tipoProceso para no borrar Cáscara al cancelar Maquilas (ni viceversa)
             if (method_exists($this, 'restaurarHistoricoSaldos')) {
-                $this->restaurarHistoricoSaldos($mes, $anio, $aEmpresa, $aCentro);
+                $this->restaurarHistoricoSaldos($mes, $anio, $aEmpresa, $aCentro, $tipoProceso);
             }
             if (method_exists($this, 'limpiarTablasPeriodoKardex')) {
-                $this->limpiarTablasPeriodoKardex($fechaIni, $fechaFin, $aEmpresa, $aCentro);
+                $this->limpiarTablasPeriodoKardex($fechaIni, $fechaFin, $aEmpresa, $aCentro, $tipoProceso);
             }
 
             $ahora    = Carbon::now();
@@ -828,22 +911,27 @@ class ProcesarKardexController extends Controller
                 }
             }
 
+            $nomCancela = trim((string) ($usuario->nombre ?? $usuario->name ?? $usuario->id));
             $proceso->update([
                 'estado'          => 'FALLIDO',
                 'etapa_fallo'     => 'CANCELADO',
-                'mensaje'         => 'Procesamiento cancelado manualmente por el usuario.',
-                'motivo_error'    => 'Cancelación manual solicitada por el usuario.',
+                'mensaje'         => "Procesamiento [{$tipoProceso}] cancelado manualmente por {$nomCancela}.",
+                'motivo_error'    => "Cancelación manual solicitada por {$nomCancela} (ID: {$usuario->id}). " . $resDetencion['detalle'],
                 'fecha_termino'   => $ahora,
                 'tiempo_segundos' => $segundos,
             ]);
 
             return response()->json([
                 'success' => true,
-                'message' => "El proceso #{$id} ha sido cancelado y detenido correctamente.",
+                'message' => "El proceso #{$id} ({$tipoProceso}) ha sido cancelado y detenido correctamente.",
                 'data'    => $proceso,
             ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
         } catch (\Throwable $e) {
-            Log::error('Error al cancelar proceso de Procesar Kardex', ['id' => $id, 'error' => $e->getMessage()]);
+            Log::error('Error al cancelar proceso de Procesar Kardex', [
+                'id'         => $id,
+                'usuario_id' => $usuario->id ?? '',
+                'error'      => $e->getMessage(),
+            ]);
             return $this->gn_error_respuesta($e, 'Error al cancelar el proceso');
         }
     }

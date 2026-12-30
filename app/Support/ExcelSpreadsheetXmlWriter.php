@@ -170,6 +170,7 @@ class ExcelSpreadsheetXmlWriter
         $this->xml->endElement(); // Workbook
         $this->xml->endDocument();
         $this->xml->flush();
+        $this->xml    = new XMLWriter(); // Libera el handle de archivo en Windows inmediatamente
         $this->closed = true;
     }
 

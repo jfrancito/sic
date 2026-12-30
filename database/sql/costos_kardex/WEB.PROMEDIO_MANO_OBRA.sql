@@ -1,0 +1,132 @@
+-- ============================================================================
+-- Procedimiento : WEB.PROMEDIO_MANO_OBRA
+-- Exportado el  : 2026-12-29 22:33:41
+-- Últ. modif BD : 2026-04-22 08:31:53.633
+-- Invocado por  : ProcesarKardexMotorTrait.php, CostoProduccionTraits.php, ResumenCostoTraits.php
+-- ============================================================================
+
+--exec WEB.PROMEDIO_MANO_OBRA 'F', 'IACHEM0000010394', '','PILADO','202601','20260101', '20260228'
+
+CREATE PROCEDURE WEB.PROMEDIO_MANO_OBRA
+(
+	 @TIPO CHAR(1)='S',
+	 @COD_EMPR VARCHAR(16) = 'IACHEM0000010394',
+	 @COD_CENTRO VARCHAR(16) = 'CEN0000000000001',
+	 @PROCESO VARCHAR(20) = 'PILADO', -- Recibe el nombre PILADO, EMBOLSADO, ETC
+	 @PERIODO VARCHAR(10) = '202601',  -- debe recibir el primer mes del perido a procesar,
+     @FEC_INI DATE,
+     @FEC_FIN DATE
+)
+AS
+	DECLARE @NOM_CENTRO AS VARCHAR(20) 
+	SELECT @NOM_CENTRO = NOM_CENTRO FROM ALM.CENTRO WHERE COD_CENTRO = @COD_CENTRO
+	
+	IF(@TIPO = 'S')
+	BEGIN
+		SELECT SUM(IMPORTE) IMPORTE
+			FROM dbo.sueldo_proceso(nolock)
+			WHERE id_empresa = @COD_EMPR AND PERIODO_COR=@PERIODO 
+			AND PLANILLA_KX LIKE '%' + @PROCESO + '%'
+			AND SEDE LIKE '%' + @NOM_CENTRO + '%'
+	END
+	ELSE IF(@TIPO = 'T')
+		BEGIN
+			SELECT PLANILLA_KX PROCESO, SUM(IMPORTE) IMPORTE
+				FROM dbo.sueldo_proceso(nolock)
+				WHERE id_empresa = @COD_EMPR
+
+				AND PERIODO_COR=@PERIODO 
+				--AND PLANILLA_KX LIKE '%' + @PROCESO + '%'
+				AND SEDE LIKE '%' + @NOM_CENTRO + '%'
+				group by PLANILLA_KX
+		END
+	ELSE IF(@TIPO = 'F')
+		BEGIN
+			SELECT  
+				PERIODO_COR AS PERIODO,
+				CAST(RIGHT(PERIODO_COR, 2) AS INT) AS NRO_MES,
+				'' AS AP_PAT, 
+				'' AS AP_MAT, 
+				'' AS NOMBRE,
+				PLANILLA_KX AS PROCESO, 
+				PROCESO AS CARGO, 
+				IMPORTE
+			FROM dbo.sueldo_proceso (NOLOCK)
+			WHERE id_empresa = @COD_EMPR 
+			  AND FEC_PERIODO BETWEEN @FEC_INI AND @FEC_FIN
+			  AND PLANILLA_KX LIKE '%' + @PROCESO + '%'
+			  AND (
+					@NOM_CENTRO IS NULL 
+					OR @NOM_CENTRO = '' 
+					OR SEDE LIKE '%' + @NOM_CENTRO + '%'
+				  );
+			--SELECT  PERIODO_COR PERIODO,
+			--		CAST(RIGHT(PERIODO_COR, 2) AS INT) AS
+			--		NRO_MES ,
+			--		'' AP_PAT, '' AP_MAT, '' NOMBRE,
+			--		PLANILLA_KX PROCESO, PROCESO CARGO, IMPORTE
+			--FROM dbo.sueldo_proceso(nolock)
+			--WHERE id_empresa = @COD_EMPR 
+			--	AND FEC_PERIODO BETWEEN @FEC_INI AND @FEC_FIN
+			--AND PLANILLA_KX LIKE '%' + @PROCESO + '%'
+			--AND SEDE LIKE '%' + @NOM_CENTRO + '%'
+
+
+		END
+	ELSE IF(@TIPO = 'I')
+		BEGIN
+			SELECT  PERIODO_COR PERIODO,
+					CAST(RIGHT(@PERIODO, 2) AS INT) AS NRO_MES ,
+	
+				'' AP_PAT, '' AP_MAT, '' NOMBRE,
+					PLANILLA_KX PROCESO, PROCESO CARGO, IMPORTE
+			FROM dbo.sueldo_proceso(nolock)
+			WHERE id_empresa = @COD_EMPR AND PERIODO_COR=@PERIODO 
+			AND PLANILLA_KX LIKE '%' + @PROCESO + '%'
+			AND SEDE LIKE '%' + @NOM_CENTRO + '%'
+		END
+	
+	
+			-- PAra PROMEDIOS
+	
+--DECLARE @PERIODO_INICIO VARCHAR(20) = ''
+	--IF @PERIODO < '202506'
+	--	BEGIN
+	--		SET @PERIODO = '202506';
+	--		SET @PERIODO_INICIO = '202501';
+	--	END
+	--ELSE
+	--	BEGIN
+	--		SET @PERIODO_INICIO = CONVERT(VARCHAR(6), DATEADD(MONTH, -6, CONVERT(DATE, @PERIODO + '01')), 112);
+	--		SET @PERIODO = CONVERT(VARCHAR(6), DATEADD(MONTH, -1, CONVERT(DATE, @PERIODO + '01')), 112);
+	--	END
+				   
+	--DECLARE @NOM_CENTRO AS VARCHAR(20) 
+	--SELECT @NOM_CENTRO = NOM_CENTRO FROM ALM.CENTRO WHERE COD_CENTRO = @COD_CENTRO
+
+	--SELECT *, SUELDO_6 / PRODUCCION_SEMESTRAL PROPORCION FROM (
+	--	SELECT  
+	--		'SRV0000000000001' COD_SERVICIO,
+	--		'MANO DE OBRA' TXT_NOMBRE_SERVICIO, 
+	--		TRABAJADOR,
+	--		SUELDO_TOTAL,
+	--		SUELDO_TOTAL / 6 SUELDO_6,
+	--		CAST(WEB.FN_PRODUCCION_SEMESTRAL(@COD_EMPR, @COD_CENTRO, @PROCESO, @PERIODO + '01') AS DECIMAL(18,4)) PRODUCCION_SEMESTRAL,
+	--		@PERIODO_INICIO +' AL '+@PERIODO REFERENCIA, 
+	--		'SOLES' MONEDA
+	--	 FROM (
+	--		SELECT 
+	--			TRABAJADOR,
+	--			SUM(X.IMPORTE) SUELDO_TOTAL
+	--		FROM (
+	--			SELECT AP_PAT +' '+ AP_MAT + ' ' + NOMBRE AS TRABAJADOR, IMPORTE
+	--			 FROM WEB.PagoPlanillaPP
+	--				WHERE id_empresa = @COD_EMPR AND PERIODO_COR>=@PERIODO_INICIO AND PERIODO_COR<=@PERIODO
+	--				AND PROCESO LIKE '%' + @PROCESO + '%'
+	--				AND SEDE LIKE '%' + @NOM_CENTRO + '%'
+	--				AND ID_EMPRESA = @COD_EMPR
+	--			) AS X GROUP BY TRABAJADOR
+	--	) AS T
+	--) AS Y
+
+	--select  * FROM dbo.sueldo_proceso(nolock)

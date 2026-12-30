@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Opcion;
 use App\Traits\GeneralesTraits;
 use App\Traits\KardexCascaraTraits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\UserTraits;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
@@ -22,6 +24,7 @@ class KardexCascaraController extends Controller
     use UserTraits;
     use GeneralesTraits;
     use KardexCascaraTraits;
+    use EmpresaAutorizacionTrait;
 
     /** Pantalla principal de Kardex de Existencias. */
     public function actionListarKardexCascara(string $idopcion)
@@ -213,6 +216,7 @@ class KardexCascaraController extends Controller
 
     /** Ruta de respaldo servidor (.xls con BOM UTF-8) para Kardex de Existencias. */
     public function actionDescargarKardexCascara(
+        Request $request,
         string $fechaIni,
         string $fechaFin,
         string $codEmp,
@@ -221,6 +225,28 @@ class KardexCascaraController extends Controller
         string $codProceso
     ) {
         set_time_limit(0);
+
+        // Control explícito de permisos (auditoría OWASP A01)
+        $idopcion = (string) $request->query('idopcion', '');
+        if ($idopcion !== '') {
+            $validar = $this->user_url($idopcion, 'ver');
+            if ($validar !== 'true') {
+                return $validar;
+            }
+        } else {
+            $usuario = Session::get('usuario');
+            if (!$usuario || empty($usuario->rol_id)) {
+                return redirect('/login');
+            }
+            $tienePermiso = DB::table('WEB.rolopciones')
+                ->where('opcion_id', '=', '1CIX00000092')
+                ->where('rol_id', '=', $usuario->rol_id)
+                ->where('ver', '=', 1)
+                ->exists();
+            if (!$tienePermiso) {
+                return redirect()->back()->with('errorurl', 'No tiene autorización para descargar este reporte.');
+            }
+        }
 
         $codEmpr = Session::get('empresa')->COD_EMPR;
         $fIni    = date('Y-m-d', strtotime($fechaIni));
@@ -251,7 +277,7 @@ class KardexCascaraController extends Controller
                 'error'       => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('error', 'Error al descargar el reporte: ' . $e->getMessage());
+            return redirect()->back()->with('error', $this->pk_mensaje_error_seguro($e, 'Error al descargar el reporte de Kardex de Existencias.'));
         }
     }
 }

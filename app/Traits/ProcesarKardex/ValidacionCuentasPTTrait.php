@@ -749,7 +749,9 @@ trait ValidacionCuentasPTTrait
             if (isset($depr_map['software - prod'])) $map_calculado['902238'] = $depr_map['software - prod'];
 
         } catch (\Throwable $e) {
-            // Silencioso para no detener el cálculo de balance vs prorrateado
+            \Illuminate\Support\Facades\Log::warning('Error al calcular mapa prorrateado en ValidacionCuentasPTTrait', [
+                'error' => $e->getMessage(),
+            ]);
         }
 
         return $map_calculado;

@@ -157,7 +157,11 @@ trait CostoProduccionRecalculoCostoServTraits
                 if($costo == 0 ) { $costo = $item["PRECIO_MERCADO"]; }
                 if($costo == 0 ) { $costo = $item["precio_mer"]; }
               
-                if($costo ==0 ) { dd ("no encontré costo de materia prima en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso,$costo ); }
+                if($costo == 0 ) {
+                    $msgErr = "No se encontró costo de materia prima en kardex saldo (Producción: {$codProduccion} | Empresa: {$cod_empr} | Centro: {$cod_centro} | Producto: " . ($item["COD_PRODUCTO"] ?? '') . " | Proceso: {$codProceso}).";
+                    \Illuminate\Support\Facades\Log::error($msgErr);
+                    throw new \RuntimeException($msgErr);
+                }
                 $costo_tot = $item['CAN_KG'] * $costo;
                 $total_mp += $costo_tot;
                 
@@ -399,7 +403,9 @@ trait CostoProduccionRecalculoCostoServTraits
 
         $total_costo_produccion = $total_mp + $total_cv + $total_mo; 
         if($total_costo_produccion < 0 ){
-            dd("Error el costo de producción salió negativo. Verificar los datos ingresados o comunicarse con el área de sistemas. Costo Producción: ".$total_costo_produccion." - Empresa: ".$cod_empr." - Centro: ".$cod_centro." - Proceso: ".$codProceso." - Producción: ".$codProduccion, $total_mp , $total_cv , $total_mo , $total_serv_facturado);
+            $msgErr = "Error: el costo de producción salió negativo ({$total_costo_produccion}). Empresa: {$cod_empr} - Centro: {$cod_centro} - Proceso: {$codProceso} - Producción: {$codProduccion} (MP: {$total_mp}, CV: {$total_cv}, MO: {$total_mo}, ServFact: {$total_serv_facturado}).";
+            \Illuminate\Support\Facades\Log::error($msgErr);
+            throw new \RuntimeException($msgErr);
         }
 
         // Determinacion Precio de Venta X KG 
@@ -441,7 +447,11 @@ trait CostoProduccionRecalculoCostoServTraits
                     }  
                 }                
                 
-                if($precio ==0 ) { dd ("no encontré precio de en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item ); }
+                if($precio == 0 ) {
+                    $msgErr = "No se encontró precio en kardex saldo (Producción: {$codProduccion} | Empresa: {$cod_empr} | Centro: {$cod_centro} | Producto: " . ($item['producto_id'] ?? ($item['COD_PRODUCTO'] ?? '')) . ").";
+                    \Illuminate\Support\Facades\Log::error($msgErr, ['item' => $item]);
+                    throw new \RuntimeException($msgErr);
+                }
 
                 $total = $kg * $precio;   
                 if (!isset($totalVentaxProd[$producto])) {
@@ -648,7 +658,11 @@ trait CostoProduccionRecalculoCostoServTraits
 
                 if($costo == 0 ) { $costo = $item["precio_mer"]; }
 
-                if($costo ==0 ) { dd ("no encontré costo de materia prima en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso,$costo ); }
+                if($costo == 0 ) {
+                    $msgErr = "No se encontró costo de materia prima en kardex saldo (Producción: {$codProduccion} | Empresa: {$cod_empr} | Centro: {$cod_centro} | Producto: " . ($item["COD_PRODUCTO"] ?? '') . " | Proceso: {$codProceso}).";
+                    \Illuminate\Support\Facades\Log::error($msgErr);
+                    throw new \RuntimeException($msgErr);
+                }
                 
                 $total_mp += ($item['CAN_KG'] * $costo);
                 
@@ -803,7 +817,9 @@ trait CostoProduccionRecalculoCostoServTraits
         $total_costo_produccion = $total_mp + $total_cv + $total_mo; // - $total_serv_fact;
         //VALIDAMOS SI total_costo_produccion SALE NEGACTIVO, MOSTRAMOS ERROR
         if($total_costo_produccion < 0 ){
-            dd("Error el costo de producción salió negativo. Verificar los datos ingresados o comunicarse con el área de sistemas. Costo Producción: ".$total_costo_produccion." - Empresa: ".$cod_empr." - Centro: ".$cod_centro." - Proceso: ".$codProceso." - Producción: ".$codProduccion, $total_mp , $total_cv , $total_mo , $total_serv_fact);
+            $msgErr = "Error: el costo de producción salió negativo ({$total_costo_produccion}). Empresa: {$cod_empr} - Centro: {$cod_centro} - Proceso: {$codProceso} - Producción: {$codProduccion} (MP: {$total_mp}, CV: {$total_cv}, MO: {$total_mo}, ServFact: {$total_serv_fact}).";
+            \Illuminate\Support\Facades\Log::error($msgErr);
+            throw new \RuntimeException($msgErr);
         }
 
          $totalVentaxProd = []; // inicializa arreglo para el producto
@@ -823,7 +839,11 @@ trait CostoProduccionRecalculoCostoServTraits
                 
                 //$precio = ($precio == 0) ? 1.1 : $precio; // en caso no entuentre le pongo 1.1 de prueba
                 
-                if($precio ==0 ) { dd ("no encontré precio de en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item ); }
+                if($precio == 0 ) {
+                    $msgErr = "No se encontró precio en kardex saldo (Producción: {$codProduccion} | Empresa: {$cod_empr} | Centro: {$cod_centro} | Producto: " . ($item['producto_id'] ?? ($item['COD_PRODUCTO'] ?? '')) . ").";
+                    \Illuminate\Support\Facades\Log::error($msgErr, ['item' => $item]);
+                    throw new \RuntimeException($msgErr);
+                }
 
                 $total = $kg * $precio;   
                 if (!isset($totalVentaxProd[$producto])) {

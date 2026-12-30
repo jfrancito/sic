@@ -1207,7 +1207,14 @@ trait CostoCascaraTraits
                             $g_ini_apertura[$pidSp]['soles'] = ($g_ini_apertura[$pidSp]['soles'] ?? 0) + (floatval($rSp['CAN_FIN_MAT'] ?? 0) * floatval($rSp['CAN_COSTO'] ?? 0));
                         }
                     }
-                } catch (\Exception $e) {}
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('Error al precargar saldo de apertura de Cáscara vía ALM.OBTENER_SALDO_KX', [
+                        'cod_empr'   => $cod_empr,
+                        'cod_centro' => $cod_centro,
+                        'fecha_ini'  => $fecha_ini,
+                        'error'      => $e->getMessage(),
+                    ]);
+                }
             }
 
             foreach (['CASCARA', 'CASCARA_UNION'] as $procesoSync) {
@@ -1351,8 +1358,12 @@ trait CostoCascaraTraits
                     }
                 }
             }
-        } catch (\Exception $e) {
-            // Silencioso para no interrumpir el flujo principal
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('Error en SincronizarCierreMesKardexCascara', [
+                'cod_empr'   => $cod_empr ?? '',
+                'cod_centro' => $cod_centro ?? '',
+                'error'      => $e->getMessage(),
+            ]);
         }
     }
 

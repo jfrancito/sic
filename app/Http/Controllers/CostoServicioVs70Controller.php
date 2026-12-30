@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Traits\CostoServicioVs70Traits;
 use App\Traits\GeneralesTraits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\UserTraits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,7 @@ class CostoServicioVs70Controller extends Controller
     use UserTraits;
     use GeneralesTraits;
     use CostoServicioVs70Traits;
+    use EmpresaAutorizacionTrait;
 
     /** Pantalla principal de Costo Servicio vs 70 (fechas por defecto: mes anterior). */
     public function actionListarCostoServicioVs70(string $idopcion)
@@ -130,7 +132,7 @@ class CostoServicioVs70Controller extends Controller
                 'error'       => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('error', 'Error al descargar el Excel: ' . $e->getMessage());
+            return redirect()->back()->with('error', $this->pk_mensaje_error_seguro($e, 'Error al descargar el Excel de Costo Servicio vs 70.'));
         }
     }
 }

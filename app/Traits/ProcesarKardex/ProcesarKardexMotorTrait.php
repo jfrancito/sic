@@ -457,7 +457,8 @@ trait ProcesarKardexMotorTrait
                 ]);
             }
 
-            dd($mensaje_error);
+            \Illuminate\Support\Facades\Log::error($mensaje_error);
+            throw new \RuntimeException($mensaje_error);
         }
 
         // Validación: verificar si existe alguna orden de producción incompleta (solo tiene tipo 'S' y le falta tipo 'E')
@@ -511,7 +512,8 @@ trait ProcesarKardexMotorTrait
                 ]);
             }
 
-            dd($mensaje_error);
+            \Illuminate\Support\Facades\Log::error($mensaje_error);
+            throw new \RuntimeException($mensaje_error);
         }
 
         $anio = date("Y", strtotime($fecha_ini));
