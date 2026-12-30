@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Traits\Distribucion90Traits;
 use App\Traits\GeneralesTraits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\UserTraits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,7 @@ class Distribucion90Controller extends Controller
     use UserTraits;
     use GeneralesTraits;
     use Distribucion90Traits;
+    use EmpresaAutorizacionTrait;
 
     /** Pantalla principal de Distribución 90 (fechas por defecto: Enero del año corriente). */
     public function actionGestionDistribucion90(string $idopcion)
@@ -180,7 +182,7 @@ class Distribucion90Controller extends Controller
                 'error'       => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('error', 'Error al descargar el Excel: ' . $e->getMessage());
+            return redirect()->back()->with('error', $this->pk_mensaje_error_seguro($e, 'Error al descargar el Excel de Distribución 90.'));
         }
     }
 }

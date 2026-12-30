@@ -1,0 +1,62 @@
+-- ============================================================================
+-- Procedimiento : WEB.ObtenerCPKardex
+-- Exportado el  : 2026-12-29 22:33:40
+-- Últ. modif BD : 2026-04-07 09:35:02.587
+-- Invocado por  : ProcesarKardexHelpersTrait.php, ResumenCostoTraits.php
+-- ============================================================================
+
+CREATE PROCEDURE web.ObtenerCPKardex
+(
+     @TIPO VARCHAR(1) = '',
+	 @COD_EMPR VARCHAR(16) = '',
+	 @COD_CENTRO  VARCHAR(16) = '',
+	 @FEC_INI DATE ,
+	 @FEC_FIN DATE ,
+	 @PROCESO VARCHAR(30) = ''
+)
+AS
+BEGIN 
+  IF @TIPO = 'T'  -- SUMA
+	BEGIN
+		SELECT 
+			SUM(t1.valor) CAN_TOTAL,	
+			YEAR(K.FEC_EMISION) AS ANIO,
+			MONTH(K.FEC_EMISION) AS NRO_MES,
+			@PROCESO PROCESO
+		FROM WEB.costo_produccion_detalle(nolock) t1
+		OUTER APPLY (
+			SELECT TOP 1 
+				RK.COD_PRODUCCION,
+				RK.FEC_EMISION,
+				RK.TIPO_KX
+			FROM ALM.REGISTRO_KARDEX(nolock) RK
+			WHERE 
+				RK.TIPO_KX = @PROCESO
+				AND RK.TIPO = 'E'
+				AND RK.OPERACION = @PROCESO
+				AND RK.COD_EMPR = @COD_EMPR
+				AND RK.COD_CENTRO = iif(@COD_CENTRO<>'', @COD_CENTRO, RK.COD_CENTRO)
+				AND RK.COD_PRODUCCION = t1.produccion_id   -- 🔥 RELACIÓN CLAVE
+				AND RK.FEC_EMISION BETWEEN @FEC_INI AND @FEC_FIN
+			ORDER BY RK.FEC_EMISION DESC
+		) K
+		WHERE t1.TIPO = 'CP' 
+		AND K.COD_PRODUCCION IS NOT NULL
+		AND ( K.TIPO_KX = 'PILADO' OR T1.tipo_det <> 'MPR')
+		GROUP BY 
+			YEAR(K.FEC_EMISION),
+			MONTH(K.FEC_EMISION)
+	END
+	ELSE IF @TIPO = 'C'
+	BEGIN
+		SELECT YEAR(FEC_EMISION) ANIO, MONTH(FEC_EMISION) NRO_MES, SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO) CAN_TOTAL FROM ALM.REGISTRO_KARDEX
+			WHERE TIPO_KX = 'CASCARILLA'
+			AND FEC_EMISION BETWEEN  @FEC_INI AND @FEC_FIN
+			AND TIPO = 'E' AND COD_ACTIVO = 1
+			AND COD_EMPR = @COD_EMPR
+			AND COD_CENTRO =  iif(@COD_CENTRO<>'', @COD_CENTRO, COD_CENTRO)
+			GROUP BY YEAR(FEC_EMISION),
+					MONTH(FEC_EMISION)
+	END
+
+END

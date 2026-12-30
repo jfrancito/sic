@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Opcion;
 use App\Traits\CostoProduccionTraits;
 use App\Traits\GeneralesTraits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\UserTraits;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
@@ -23,6 +25,7 @@ class CostoProduccionController extends Controller
     use UserTraits;
     use GeneralesTraits;
     use CostoProduccionTraits;
+    use EmpresaAutorizacionTrait;
 
     /** Pantalla principal de Costos de Producción / Costo Unitario. */
     public function actionListarCostoProduccion(string $idopcion)
@@ -282,6 +285,7 @@ class CostoProduccionController extends Controller
 
     /** Ruta de respaldo servidor (equivalente a /descargar-kardex-cascara de meta) con BOM UTF-8. */
     public function actionDescargarCostoProduccion(
+        Request $request,
         string $fechaIni,
         string $fechaFin,
         string $codEmp,
@@ -290,6 +294,28 @@ class CostoProduccionController extends Controller
         string $codProceso
     ) {
         set_time_limit(0);
+
+        // Control explícito de permisos (auditoría OWASP A01)
+        $idopcion = (string) $request->query('idopcion', '');
+        if ($idopcion !== '') {
+            $validar = $this->user_url($idopcion, 'ver');
+            if ($validar !== 'true') {
+                return $validar;
+            }
+        } else {
+            $usuario = Session::get('usuario');
+            if (!$usuario || empty($usuario->rol_id)) {
+                return redirect('/login');
+            }
+            $tienePermiso = DB::table('WEB.rolopciones')
+                ->whereIn('opcion_id', ['1CIX00000086', '1CIX00000172'])
+                ->where('rol_id', '=', $usuario->rol_id)
+                ->where('ver', '=', 1)
+                ->exists();
+            if (!$tienePermiso) {
+                return redirect()->back()->with('errorurl', 'No tiene autorización para descargar este reporte.');
+            }
+        }
 
         // Aislamiento multi-empresa obligatorio: siempre usar la empresa de sesión
         $codEmpr  = Session::get('empresa')->COD_EMPR;
@@ -348,7 +374,7 @@ class CostoProduccionController extends Controller
                 'error'       => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('error', 'Error al descargar el reporte: ' . $e->getMessage());
+            return redirect()->back()->with('error', $this->pk_mensaje_error_seguro($e, 'Error al descargar el reporte de Costo de Producción.'));
         }
     }
 }

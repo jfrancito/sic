@@ -425,7 +425,10 @@ class ProcesarKardexFondoCommand extends Command
                 try {
                     $this->actualizarHistoricoMesSiguiente($mes, $anio, $aEmpresa, $aCentro, $tipo_proceso);
                 } catch (\Throwable $ignore) {
-                    // No enmascarar el error principal
+                    \Illuminate\Support\Facades\Log::warning('No se pudo actualizar histórico del mes siguiente tras fallo de ProcesarKardexFondoCommand', [
+                        'historico_id' => $id,
+                        'error'        => $ignore->getMessage(),
+                    ]);
                 }
             }
 
@@ -501,7 +504,10 @@ class ProcesarKardexFondoCommand extends Command
                 ->where('id', $this->historico_proceso_id)
                 ->update($datosUpdate);
         } catch (\Throwable $th) {
-            // Silencioso ante contención temporal de BD
+            \Illuminate\Support\Facades\Log::debug('Contención temporal al actualizar avance de ProcesarKardexFondoCommand', [
+                'historico_id' => $this->historico_proceso_id,
+                'error'        => $th->getMessage(),
+            ]);
         }
     }
 }

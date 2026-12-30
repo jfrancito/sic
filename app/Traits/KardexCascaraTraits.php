@@ -354,7 +354,13 @@ trait KardexCascaraTraits
                     $saldosDb[$r->producto_id][$m]['SOLES'] = (float) $r->total_soles;
                 }
             } catch (\Throwable $e) {
-                // Si la tabla no tiene datos o falla para un mes, continuar sin abortar el reporte
+                \Illuminate\Support\Facades\Log::warning('Error al consultar saldos WEB.kardex_saldo en KardexCascaraTraits', [
+                    'cod_empr'    => $codEmpr,
+                    'cod_centro'  => $codCentro,
+                    'cod_proceso' => $codProceso,
+                    'mes'         => $m,
+                    'error'       => $e->getMessage(),
+                ]);
             }
         }
 

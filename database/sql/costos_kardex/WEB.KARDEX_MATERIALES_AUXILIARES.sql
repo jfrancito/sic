@@ -1,0 +1,55 @@
+-- ============================================================================
+-- Procedimiento : WEB.KARDEX_MATERIALES_AUXILIARES
+-- Exportado el  : 2026-12-29 22:33:39
+-- Últ. modif BD : 2026-10-08 22:17:25.650
+-- Invocado por  : KardexCascaraTraits.php
+-- ============================================================================
+
+CREATE PROCEDURE WEB.KARDEX_MATERIALES_AUXILIARES
+	@ANIO AS INTEGER,
+	@COD_EMPR AS VARCHAR(16)
+AS
+BEGIN
+	SELECT 
+		s.*,
+		ISNULL(s.SERIE_DOCUMENTO, '') + '-' + ISNULL(s.NRO_DOCUMENTO, '') AS DOCUMENTO,
+		c.NOM_CENTRO,
+		ISNULL(a.[1],0) AS NRO_MES_CONSUMO_1,
+		ISNULL(a.[2],0) AS NRO_MES_CONSUMO_2,
+		ISNULL(a.[3],0) AS NRO_MES_CONSUMO_3,
+		ISNULL(a.[4],0) AS NRO_MES_CONSUMO_4,
+		ISNULL(a.[5],0) AS NRO_MES_CONSUMO_5,
+		ISNULL(a.[6],0) AS NRO_MES_CONSUMO_6,
+		ISNULL(a.[7],0) AS NRO_MES_CONSUMO_7,
+		ISNULL(a.[8],0) AS NRO_MES_CONSUMO_8,
+		ISNULL(a.[9],0) AS NRO_MES_CONSUMO_9,
+		ISNULL(a.[10],0) AS NRO_MES_CONSUMO_10,
+		ISNULL(a.[11],0) AS NRO_MES_CONSUMO_11,
+		ISNULL(a.[12],0) AS NRO_MES_CONSUMO_12
+	FROM dbo.tb_SaldoDocMatAux(NOLOCK) s
+	INNER JOIN ALM.CENTRO(NOLOCK) c on s.COD_CENTRO = c.COD_CENTRO
+	OUTER APPLY (
+		SELECT *
+		FROM (
+			SELECT 
+				c.NRO_MES_CONSUMO,
+				SUM(c.CANTIDAD_CONSUMIDA) AS CANTIDAD_CONSUMIDA
+			FROM tb_ConsumoMatAux c
+			WHERE c.ID_SALDO = s.ID
+				AND c.COD_EMPR = s.COD_EMPR
+				AND c.COD_CENTRO = s.COD_CENTRO
+				AND c.COD_PRODUCTO = s.COD_PRODUCTO
+			GROUP BY c.NRO_MES_CONSUMO
+		) src
+		PIVOT (
+			SUM(CANTIDAD_CONSUMIDA)
+			FOR NRO_MES_CONSUMO IN (
+				[1],[2],[3],[4],[5],[6],
+				[7],[8],[9],[10],[11],[12]
+			)
+		) p
+	) a
+	WHERE s.ANIO = @ANIO
+	AND s.COD_EMPR = @COD_EMPR
+	ORDER BY s.FEC_EMISION asc
+END

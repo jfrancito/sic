@@ -4,10 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Models\Opcion;
 use App\Traits\GeneralesTraits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\ResumenCostoTraits;
 use App\Traits\UserTraits;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\View;
@@ -24,6 +26,7 @@ class ResumenCostoController extends Controller
     use UserTraits;
     use GeneralesTraits;
     use ResumenCostoTraits;
+    use EmpresaAutorizacionTrait;
 
     /** Pantalla principal de Ecuación Costo Venta (EC) / Resumen Costo Producción (RC) / Comparación Costos (CC). */
     public function actionListarResumenCosto(string $idopcion)
@@ -126,9 +129,31 @@ class ResumenCostoController extends Controller
     }
 
     /** Ruta de respaldo servidor (.xls con BOM UTF-8 — equivalente a /descargar-resumen-costo de meta). */
-    public function actionDescargarResumenCosto(string $fechaIni, string $fechaFin, string $codCentro, string $tipo)
+    public function actionDescargarResumenCosto(Request $request, string $fechaIni, string $fechaFin, string $codCentro, string $tipo)
     {
         set_time_limit(0);
+
+        // Control explícito de permisos (auditoría OWASP A01)
+        $idopcion = (string) $request->query('idopcion', '');
+        if ($idopcion !== '') {
+            $validar = $this->user_url($idopcion, 'ver');
+            if ($validar !== 'true') {
+                return $validar;
+            }
+        } else {
+            $usuario = Session::get('usuario');
+            if (!$usuario || empty($usuario->rol_id)) {
+                return redirect('/login');
+            }
+            $tienePermiso = DB::table('WEB.rolopciones')
+                ->whereIn('opcion_id', ['1CIX00000188', '1CIX00000190', '1CIX00000194'])
+                ->where('rol_id', '=', $usuario->rol_id)
+                ->where('ver', '=', 1)
+                ->exists();
+            if (!$tienePermiso) {
+                return redirect()->back()->with('errorurl', 'No tiene autorización para descargar este reporte.');
+            }
+        }
 
         $codEmpr = Session::get('empresa')->COD_EMPR;
         $fIni    = date('Y-m-d', strtotime($fechaIni));
@@ -166,7 +191,7 @@ class ResumenCostoController extends Controller
                 'error'      => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('error', 'Error al descargar el reporte: ' . $e->getMessage());
+            return redirect()->back()->with('error', $this->pk_mensaje_error_seguro($e, 'Error al descargar el reporte de Resumen de Costos.'));
         }
     }
 }

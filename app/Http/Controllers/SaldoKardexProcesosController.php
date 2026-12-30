@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Traits\GeneralesTraits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\SaldoKardexProcesosTraits;
 use App\Traits\UserTraits;
 use Illuminate\Http\Request;
@@ -20,6 +21,7 @@ class SaldoKardexProcesosController extends Controller
     use UserTraits;
     use GeneralesTraits;
     use SaldoKardexProcesosTraits;
+    use EmpresaAutorizacionTrait;
 
     /** Pantalla principal de Saldos Kardex por Procesos a la Fecha. */
     public function actionListarSaldoKardexProcesos(string $idopcion)
@@ -78,6 +80,10 @@ class SaldoKardexProcesosController extends Controller
         $fechahastaDisp = date('d-m-Y', strtotime($fechahastaRaw));
         $empresaSesion  = Session::get('empresa');
         $codEmpr        = trim((string) $request->input('cod_empr', '')) ?: (string) $empresaSesion->COD_EMPR;
+        $accesoEmpr     = $this->pk_validar_acceso_empresa($codEmpr, true, false);
+        if ($accesoEmpr !== 'true') {
+            return $accesoEmpr;
+        }
         $codCentro      = trim((string) $request->input('cod_centro', ''));
         $proceso        = trim((string) $request->input('proceso', '')) ?: 'TODOS';
 
@@ -129,6 +135,10 @@ class SaldoKardexProcesosController extends Controller
         $fechahastaDisp = date('d-m-Y', strtotime($fechahastaRaw));
         $empresaSesion  = Session::get('empresa');
         $codEmpr        = trim((string) $request->input('cod_empr', '')) ?: (string) $empresaSesion->COD_EMPR;
+        $accesoEmpr     = $this->pk_validar_acceso_empresa($codEmpr, false, false);
+        if ($accesoEmpr !== 'true') {
+            return $accesoEmpr;
+        }
         $codCentro      = trim((string) $request->input('cod_centro', ''));
         $proceso        = trim((string) $request->input('proceso', '')) ?: 'TODOS';
 
@@ -173,7 +183,7 @@ class SaldoKardexProcesosController extends Controller
                 'error'      => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('error', 'Error al descargar el Excel: ' . $e->getMessage());
+            return redirect()->back()->with('error', $this->pk_mensaje_error_seguro($e, 'Error al descargar el Excel de Saldos Kardex por Procesos.'));
         }
     }
 }

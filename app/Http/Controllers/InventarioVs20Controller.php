@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Traits\GeneralesTraits;
 use App\Traits\InventarioVs20Traits;
+use App\Traits\ProcesarKardex\EmpresaAutorizacionTrait;
 use App\Traits\UserTraits;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -20,6 +21,7 @@ class InventarioVs20Controller extends Controller
     use UserTraits;
     use GeneralesTraits;
     use InventarioVs20Traits;
+    use EmpresaAutorizacionTrait;
 
     /** Pantalla principal de Inventario vs 20 (por defecto: mes anterior). */
     public function actionGestionInventarioVs20(string $idopcion)
@@ -135,7 +137,7 @@ class InventarioVs20Controller extends Controller
                 'error'       => $e->getMessage(),
             ]);
 
-            return redirect()->back()->with('error', 'Error al descargar el Excel: ' . $e->getMessage());
+            return redirect()->back()->with('error', $this->pk_mensaje_error_seguro($e, 'Error al descargar el Excel de Inventario vs 20.'));
         }
     }
 

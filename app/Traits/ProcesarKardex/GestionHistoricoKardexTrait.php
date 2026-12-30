@@ -2,19 +2,72 @@
 
 namespace App\Traits\ProcesarKardex;
 
-use Illuminate\Support\Facades\Log;
-
 use Illuminate\Support\Facades\DB;
-use PDO;
+use Illuminate\Support\Facades\Log;
+use RuntimeException;
 
 trait GestionHistoricoKardexTrait
 {
     /**
+     * Construye una cláusula SQL parametrizada `AND col IN (?, ?, ...)` con sus bindings.
+     *
+     * @param  string $columna Nombre de columna seguro (tabla interna)
+     * @param  array  $valores Lista de valores a filtrar
+     * @return array{sql: string, bindings: array<int, string>}
+     */
+    private function pk_construir_filtro_in(string $columna, array $valores): array
+    {
+        $limpios = [];
+        foreach ($valores as $v) {
+            $trim = trim((string) $v);
+            if ($trim !== '') {
+                $limpios[] = $trim;
+            }
+        }
+
+        if (empty($limpios)) {
+            return ['sql' => '', 'bindings' => []];
+        }
+
+        $placeholders = implode(', ', array_fill(0, count($limpios), '?'));
+
+        return [
+            'sql'      => " AND {$columna} IN ({$placeholders})",
+            'bindings' => $limpios,
+        ];
+    }
+
+    /**
+     * Obtiene la lista validada y entre corchetes de columnas de una tabla SQL Server.
+     */
+    private function pk_obtener_columnas_tabla(string $schema, string $table): string
+    {
+        $cols = DB::connection('sqlsrv')->select(
+            'SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ?',
+            [$schema, $table]
+        );
+
+        $validadas = [];
+        foreach ($cols as $c) {
+            $nombre = trim((string) ($c->COLUMN_NAME ?? ''));
+            if ($nombre !== '' && preg_match('/^[A-Za-z0-9_]+$/', $nombre)) {
+                $validadas[] = "[{$nombre}]";
+            }
+        }
+
+        if (empty($validadas)) {
+            throw new RuntimeException("No se encontraron columnas válidas para {$schema}.{$table}.");
+        }
+
+        return implode(', ', $validadas);
+    }
+
+    /**
      * Construye los filtros SQL por tipo de proceso (CASCARA, MAQUILAS o COMPLETO)
      * para asegurar que los respaldos y restauraciones no alteren otros procesos.
      *
-     * @param string $tipo_proceso
-     * @return array ['alm' => string, 'web' => string]
+     * @param  string $tipo_proceso
+     * @return array{alm: string, web: string}
      */
     private function obtenerFiltrosTipoProcesoHistorico($tipo_proceso = 'COMPLETO')
     {
@@ -40,21 +93,21 @@ trait GestionHistoricoKardexTrait
      */
     public function verificarExisteHistoricoSaldos($mes, $anio, $aEmpresa = [], $aCentro = [], $tipo_proceso = 'COMPLETO')
     {
-        $nro_mes  = (int)$mes;
-        $nro_anio = (int)$anio;
+        $nro_mes     = (int) $mes;
+        $nro_anio    = (int) $anio;
         $fechaIniIso = sprintf('%04d%02d01', $nro_anio, $nro_mes);
-        $filtros = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
+        $filtros     = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
 
         $query = DB::connection('sqlsrv')->table('ALM.SALDO_INICIAL_KARDEX_HISTORICO')
             ->where('ANIO_HISTORIA', $nro_anio)
             ->where('MES_HISTORIA', $nro_mes)
-            ->whereRaw("FEC_ACTIVO < '{$fechaIniIso}'");
+            ->whereRaw('FEC_ACTIVO < ?', [$fechaIniIso]);
 
         if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $query->whereIn('COD_EMPR', $aEmpresa);
+            $query->whereIn('COD_EMPR', array_map('trim', $aEmpresa));
         }
         if (!empty($aCentro) && is_array($aCentro)) {
-            $query->whereIn('COD_CENTRO', $aCentro);
+            $query->whereIn('COD_CENTRO', array_map('trim', $aCentro));
         }
         if (!empty($filtros['alm'])) {
             $query->whereRaw('1=1' . $filtros['alm']);
@@ -70,64 +123,42 @@ trait GestionHistoricoKardexTrait
      */
     public function guardarHistoricoSaldos($mes, $anio, $aEmpresa = [], $aCentro = [], $tipo_proceso = 'COMPLETO')
     {
-        $nro_mes  = (int)$mes;
-        $nro_anio = (int)$anio;
+        $nro_mes     = (int) $mes;
+        $nro_anio    = (int) $anio;
         $fechaIniIso = sprintf('%04d%02d01', $nro_anio, $nro_mes);
-        $filtros = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
+        $filtros     = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
 
-        $whereEmprAlm = "";
-        $whereCentroAlm = "";
-        if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $emprList = implode("','", array_map('trim', $aEmpresa));
-            $whereEmprAlm = " AND COD_EMPR IN ('$emprList')";
-        }
-        if (!empty($aCentro) && is_array($aCentro)) {
-            $centroList = implode("','", array_map('trim', $aCentro));
-            $whereCentroAlm = " AND COD_CENTRO IN ('$centroList')";
-        }
-
-        // Obtener columnas base de ALM.SALDO_INICIAL_KARDEX
-        $colsAlm = DB::connection('sqlsrv')->select("
-            SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = 'ALM' AND TABLE_NAME = 'SALDO_INICIAL_KARDEX'
-        ");
-        $colNamesAlm = implode(', ', array_map(function ($c) { return $c->COLUMN_NAME; }, $colsAlm));
+        $fEmprAlm   = $this->pk_construir_filtro_in('COD_EMPR', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroAlm = $this->pk_construir_filtro_in('COD_CENTRO', is_array($aCentro) ? $aCentro : []);
+        $colNamesAlm = $this->pk_obtener_columnas_tabla('ALM', 'SALDO_INICIAL_KARDEX');
 
         // Insertar en ALM.SALDO_INICIAL_KARDEX_HISTORICO (solo saldos < inicio del mes y según tipo_proceso)
         $sqlAlm = "
             INSERT INTO ALM.SALDO_INICIAL_KARDEX_HISTORICO ({$colNamesAlm}, ANIO_HISTORIA, MES_HISTORIA, FEC_GUARDADO)
-            SELECT {$colNamesAlm}, {$nro_anio} AS ANIO_HISTORIA, {$nro_mes} AS MES_HISTORIA, GETDATE() AS FEC_GUARDADO
+            SELECT {$colNamesAlm}, ? AS ANIO_HISTORIA, ? AS MES_HISTORIA, GETDATE() AS FEC_GUARDADO
             FROM ALM.SALDO_INICIAL_KARDEX WITH (NOLOCK)
-            WHERE FEC_ACTIVO < '{$fechaIniIso}' {$whereEmprAlm} {$whereCentroAlm} {$filtros['alm']};
+            WHERE FEC_ACTIVO < ?{$fEmprAlm['sql']}{$fCentroAlm['sql']}{$filtros['alm']};
         ";
-        DB::connection('sqlsrv')->statement($sqlAlm);
+        DB::connection('sqlsrv')->statement(
+            $sqlAlm,
+            array_merge([$nro_anio, $nro_mes, $fechaIniIso], $fEmprAlm['bindings'], $fCentroAlm['bindings'])
+        );
 
-        // Obtener columnas base de WEB.kardex_saldo
-        $whereEmprWeb = "";
-        $whereCentroWeb = "";
-        if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $emprList = implode("','", array_map('trim', $aEmpresa));
-            $whereEmprWeb = " AND empresa_id IN ('$emprList')";
-        }
-        if (!empty($aCentro) && is_array($aCentro)) {
-            $centroList = implode("','", array_map('trim', $aCentro));
-            $whereCentroWeb = " AND centro_id IN ('$centroList')";
-        }
-
-        $colsWeb = DB::connection('sqlsrv')->select("
-            SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = 'WEB' AND TABLE_NAME = 'kardex_saldo'
-        ");
-        $colNamesWeb = implode(', ', array_map(function ($c) { return $c->COLUMN_NAME; }, $colsWeb));
+        $fEmprWeb   = $this->pk_construir_filtro_in('empresa_id', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroWeb = $this->pk_construir_filtro_in('centro_id', is_array($aCentro) ? $aCentro : []);
+        $colNamesWeb = $this->pk_obtener_columnas_tabla('WEB', 'kardex_saldo');
 
         // Insertar en WEB.KardexSaldoHistorico (solo saldos < inicio del mes y según tipo_proceso)
         $sqlWeb = "
             INSERT INTO WEB.KardexSaldoHistorico ({$colNamesWeb}, ANIO_HISTORIA, MES_HISTORIA, FEC_GUARDADO)
-            SELECT {$colNamesWeb}, {$nro_anio} AS ANIO_HISTORIA, {$nro_mes} AS MES_HISTORIA, GETDATE() AS FEC_GUARDADO
+            SELECT {$colNamesWeb}, ? AS ANIO_HISTORIA, ? AS MES_HISTORIA, GETDATE() AS FEC_GUARDADO
             FROM WEB.kardex_saldo WITH (NOLOCK)
-            WHERE fecha < '{$fechaIniIso}' {$whereEmprWeb} {$whereCentroWeb} {$filtros['web']};
+            WHERE fecha < ?{$fEmprWeb['sql']}{$fCentroWeb['sql']}{$filtros['web']};
         ";
-        DB::connection('sqlsrv')->statement($sqlWeb);
+        DB::connection('sqlsrv')->statement(
+            $sqlWeb,
+            array_merge([$nro_anio, $nro_mes, $fechaIniIso], $fEmprWeb['bindings'], $fCentroWeb['bindings'])
+        );
 
         return true;
     }
@@ -139,53 +170,41 @@ trait GestionHistoricoKardexTrait
      */
     public function restaurarHistoricoSaldos($mes, $anio, $aEmpresa = [], $aCentro = [], $tipo_proceso = 'COMPLETO')
     {
-        $nro_mes  = (int)$mes;
-        $nro_anio = (int)$anio;
+        $nro_mes     = (int) $mes;
+        $nro_anio    = (int) $anio;
         $fechaIniIso = sprintf('%04d%02d01', $nro_anio, $nro_mes);
-        $filtros = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
+        $filtros     = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
 
-        $whereEmprAlm = "";
-        $whereCentroAlm = "";
-        if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $emprList = implode("','", array_map('trim', $aEmpresa));
-            $whereEmprAlm = " AND COD_EMPR IN ('$emprList')";
-        }
-        if (!empty($aCentro) && is_array($aCentro)) {
-            $centroList = implode("','", array_map('trim', $aCentro));
-            $whereCentroAlm = " AND COD_CENTRO IN ('$centroList')";
-        }
+        $fEmprAlm   = $this->pk_construir_filtro_in('COD_EMPR', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroAlm = $this->pk_construir_filtro_in('COD_CENTRO', is_array($aCentro) ? $aCentro : []);
+        $bindAlm    = array_merge($fEmprAlm['bindings'], $fCentroAlm['bindings']);
 
         // Si se procesa SOLO MAQUILAS, no tocar ni sobreescribir los saldos ya calculados de Cáscara.
         // Si se procesa SOLO CASCARA, solo tocar los saldos de Cáscara y preservar los de PT/Maquilas.
         $filtroCascaraAlm = $filtros['alm'];
 
         // 1. Limpiar registros actuales en ALM.SALDO_INICIAL_KARDEX para las empresas/centros
-        DB::connection('sqlsrv')->statement("
-            DELETE FROM ALM.SALDO_INICIAL_KARDEX
-            WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm} {$filtroCascaraAlm};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "DELETE FROM ALM.SALDO_INICIAL_KARDEX WHERE 1=1{$fEmprAlm['sql']}{$fCentroAlm['sql']}{$filtroCascaraAlm};",
+            $bindAlm
+        );
 
-        // Obtener columnas de ALM.SALDO_INICIAL_KARDEX
-        $colsAlm = DB::connection('sqlsrv')->select("
-            SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = 'ALM' AND TABLE_NAME = 'SALDO_INICIAL_KARDEX'
-        ");
-        $colNamesAlm = implode(', ', array_map(function ($c) { return $c->COLUMN_NAME; }, $colsAlm));
+        $colNamesAlm = $this->pk_obtener_columnas_tabla('ALM', 'SALDO_INICIAL_KARDEX');
 
         // Restaurar desde ALM.SALDO_INICIAL_KARDEX_HISTORICO (solo fechas < inicio del mes)
-        DB::connection('sqlsrv')->statement("
-            INSERT INTO ALM.SALDO_INICIAL_KARDEX ({$colNamesAlm})
-            SELECT {$colNamesAlm}
-            FROM ALM.SALDO_INICIAL_KARDEX_HISTORICO WITH (NOLOCK)
-            WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA = {$nro_mes}
-              AND FEC_ACTIVO < '{$fechaIniIso}'
-            {$whereEmprAlm} {$whereCentroAlm} {$filtroCascaraAlm};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "INSERT INTO ALM.SALDO_INICIAL_KARDEX ({$colNamesAlm})
+             SELECT {$colNamesAlm}
+             FROM ALM.SALDO_INICIAL_KARDEX_HISTORICO WITH (NOLOCK)
+             WHERE ANIO_HISTORIA = ? AND MES_HISTORIA = ?
+               AND FEC_ACTIVO < ?{$fEmprAlm['sql']}{$fCentroAlm['sql']}{$filtroCascaraAlm};",
+            array_merge([$nro_anio, $nro_mes, $fechaIniIso], $bindAlm)
+        );
 
         // Reactivar (IND_ACTIVO = 1) la fila más reciente < inicio del mes para claves que hayan quedado
         // huérfanas con IND_ACTIVO = 0 porque su fila activa en el histórico pertenecía a una fecha futura excluida.
-        DB::connection('sqlsrv')->statement("
-            ;WITH ClavesHuerfanas AS (
+        DB::connection('sqlsrv')->statement(
+            ";WITH ClavesHuerfanas AS (
                 SELECT
                     IND_ACTIVO,
                     MAX(CAST(IND_ACTIVO AS INT)) OVER (
@@ -196,49 +215,37 @@ trait GestionHistoricoKardexTrait
                         ORDER BY FEC_ACTIVO DESC, FEC_MODIF DESC
                     ) AS RN
                 FROM ALM.SALDO_INICIAL_KARDEX
-                WHERE FEC_ACTIVO < '{$fechaIniIso}'
-                {$whereEmprAlm} {$whereCentroAlm} {$filtroCascaraAlm}
+                WHERE FEC_ACTIVO < ?{$fEmprAlm['sql']}{$fCentroAlm['sql']}{$filtroCascaraAlm}
             )
             UPDATE ClavesHuerfanas
             SET IND_ACTIVO = 1
-            WHERE MAX_ACTIVO = 0 AND RN = 1;
-        ");
+            WHERE MAX_ACTIVO = 0 AND RN = 1;",
+            array_merge([$fechaIniIso], $bindAlm)
+        );
 
         // 2. Limpiar registros actuales en WEB.kardex_saldo para las empresas/centros
-        $whereEmprWeb = "";
-        $whereCentroWeb = "";
-        if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $emprList = implode("','", array_map('trim', $aEmpresa));
-            $whereEmprWeb = " AND empresa_id IN ('$emprList')";
-        }
-        if (!empty($aCentro) && is_array($aCentro)) {
-            $centroList = implode("','", array_map('trim', $aCentro));
-            $whereCentroWeb = " AND centro_id IN ('$centroList')";
-        }
+        $fEmprWeb   = $this->pk_construir_filtro_in('empresa_id', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroWeb = $this->pk_construir_filtro_in('centro_id', is_array($aCentro) ? $aCentro : []);
+        $bindWeb    = array_merge($fEmprWeb['bindings'], $fCentroWeb['bindings']);
 
         $filtroCascaraWeb = $filtros['web'];
 
-        DB::connection('sqlsrv')->statement("
-            DELETE FROM WEB.kardex_saldo
-            WHERE 1=1 {$whereEmprWeb} {$whereCentroWeb} {$filtroCascaraWeb};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "DELETE FROM WEB.kardex_saldo WHERE 1=1{$fEmprWeb['sql']}{$fCentroWeb['sql']}{$filtroCascaraWeb};",
+            $bindWeb
+        );
 
-        // Obtener columnas de WEB.kardex_saldo
-        $colsWeb = DB::connection('sqlsrv')->select("
-            SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
-            WHERE TABLE_SCHEMA = 'WEB' AND TABLE_NAME = 'kardex_saldo'
-        ");
-        $colNamesWeb = implode(', ', array_map(function ($c) { return $c->COLUMN_NAME; }, $colsWeb));
+        $colNamesWeb = $this->pk_obtener_columnas_tabla('WEB', 'kardex_saldo');
 
         // Restaurar desde WEB.KardexSaldoHistorico (solo fechas < inicio del mes)
-        DB::connection('sqlsrv')->statement("
-            INSERT INTO WEB.kardex_saldo ({$colNamesWeb})
-            SELECT {$colNamesWeb}
-            FROM WEB.KardexSaldoHistorico WITH (NOLOCK)
-            WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA = {$nro_mes}
-              AND fecha < '{$fechaIniIso}'
-            {$whereEmprWeb} {$whereCentroWeb} {$filtroCascaraWeb};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "INSERT INTO WEB.kardex_saldo ({$colNamesWeb})
+             SELECT {$colNamesWeb}
+             FROM WEB.KardexSaldoHistorico WITH (NOLOCK)
+             WHERE ANIO_HISTORIA = ? AND MES_HISTORIA = ?
+               AND fecha < ?{$fEmprWeb['sql']}{$fCentroWeb['sql']}{$filtroCascaraWeb};",
+            array_merge([$nro_anio, $nro_mes, $fechaIniIso], $bindWeb)
+        );
 
         return true;
     }
@@ -251,16 +258,12 @@ trait GestionHistoricoKardexTrait
      */
     public function limpiarTablasPeriodoKardex($fecha_ini, $fecha_fin, $aEmpresa = [], $aCentro = [], $tipo_proceso = 'COMPLETO')
     {
-        $whereEmprAlm = "";
-        $whereCentroAlm = "";
-        if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $emprList = implode("','", array_map('trim', $aEmpresa));
-            $whereEmprAlm = " AND COD_EMPR IN ('$emprList')";
-        }
-        if (!empty($aCentro) && is_array($aCentro)) {
-            $centroList = implode("','", array_map('trim', $aCentro));
-            $whereCentroAlm = " AND COD_CENTRO IN ('$centroList')";
-        }
+        $fIni = date('Y-m-d', strtotime((string) $fecha_ini));
+        $fFin = date('Y-m-d', strtotime((string) $fecha_fin));
+
+        $fEmprAlm   = $this->pk_construir_filtro_in('COD_EMPR', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroAlm = $this->pk_construir_filtro_in('COD_CENTRO', is_array($aCentro) ? $aCentro : []);
+        $bindAlm    = array_merge($fEmprAlm['bindings'], $fCentroAlm['bindings']);
 
         // Si se procesa SOLO MAQUILAS, preservar los registros ya costeados de Arroz Cáscara en ALM.REGISTRO_KARDEX.
         // Si se procesa SOLO CASCARA, limpiar únicamente los registros de Arroz Cáscara y preservar PT/Maquilas.
@@ -269,56 +272,51 @@ trait GestionHistoricoKardexTrait
         } elseif ($tipo_proceso === 'CASCARA') {
             $filtroCascaraKx = " AND (COD_PRODUCTO IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046') OR ISNULL(TIPO_KX, '') IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO'))";
         } else {
-            $filtroCascaraKx = "";
+            $filtroCascaraKx = '';
         }
 
         // 1. Eliminar del periodo en ALM.REGISTRO_KARDEX
-        DB::connection('sqlsrv')->statement("
-            DELETE FROM ALM.REGISTRO_KARDEX
-            WHERE FEC_EMISION >= '{$fecha_ini}' AND FEC_EMISION <= '{$fecha_fin}'
-            {$whereEmprAlm} {$whereCentroAlm} {$filtroCascaraKx};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "DELETE FROM ALM.REGISTRO_KARDEX
+             WHERE FEC_EMISION >= ? AND FEC_EMISION <= ?{$fEmprAlm['sql']}{$fCentroAlm['sql']}{$filtroCascaraKx};",
+            array_merge([$fIni, $fFin], $bindAlm)
+        );
 
         // 2. Eliminar del periodo en WEB.costo_materia_prima
-        $whereEmprWeb = "";
-        $whereCentroWeb = "";
-        if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $emprList = implode("','", array_map('trim', $aEmpresa));
-            $whereEmprWeb = " AND empresa_id IN ('$emprList')";
-        }
-        if (!empty($aCentro) && is_array($aCentro)) {
-            $centroList = implode("','", array_map('trim', $aCentro));
-            $whereCentroWeb = " AND centro_id IN ('$centroList')";
-        }
+        $fEmprWeb   = $this->pk_construir_filtro_in('empresa_id', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroWeb = $this->pk_construir_filtro_in('centro_id', is_array($aCentro) ? $aCentro : []);
+        $bindWeb    = array_merge($fEmprWeb['bindings'], $fCentroWeb['bindings']);
 
-        DB::connection('sqlsrv')->statement("
-            DELETE FROM WEB.costo_materia_prima
-            WHERE fecha >= '{$fecha_ini}' AND fecha <= '{$fecha_fin}'
-            {$whereEmprWeb} {$whereCentroWeb};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "DELETE FROM WEB.costo_materia_prima
+             WHERE fecha >= ? AND fecha <= ?{$fEmprWeb['sql']}{$fCentroWeb['sql']};",
+            array_merge([$fIni, $fFin], $bindWeb)
+        );
 
         // 3. Eliminar del periodo en WEB.costo_produccion_detalle (solo cuando se procesan MAQUILAS o COMPLETO; nunca cuando es solo CASCARA)
         if ($tipo_proceso !== 'CASCARA') {
-            // Se eliminan los registros del rango de fechas de las órdenes correspondientes a las empresas/centros
-            $whereProdCpd = "";
-            if (!empty($aEmpresa) || !empty($aCentro)) {
+            $whereProdCpd = '';
+            $bindCpd      = [$fIni, $fFin];
+
+            if (!empty($bindAlm)) {
                 $whereProdCpd = " AND (
                     produccion_id IN (
                         SELECT COD_PRODUCCION FROM PRD.REGISTRO_PRODUCCION WITH (NOLOCK)
-                        WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm}
+                        WHERE 1=1{$fEmprAlm['sql']}{$fCentroAlm['sql']}
                     )
                     OR produccion_id IN (
                         SELECT COD_ORDEN FROM CMP.ORDEN WITH (NOLOCK)
-                        WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm}
+                        WHERE 1=1{$fEmprAlm['sql']}{$fCentroAlm['sql']}
                     )
                 )";
+                $bindCpd = array_merge($bindCpd, $bindAlm, $bindAlm);
             }
 
-            DB::connection('sqlsrv')->statement("
-                DELETE FROM WEB.costo_produccion_detalle
-                WHERE fecha >= '{$fecha_ini}' AND fecha <= '{$fecha_fin}'
-                {$whereProdCpd};
-            ");
+            DB::connection('sqlsrv')->statement(
+                "DELETE FROM WEB.costo_produccion_detalle
+                 WHERE fecha >= ? AND fecha <= ?{$whereProdCpd};",
+                $bindCpd
+            );
         }
 
         return true;
@@ -363,8 +361,8 @@ trait GestionHistoricoKardexTrait
      */
     public function actualizarHistoricoMesSiguiente($mes, $anio, $aEmpresa = [], $aCentro = [], $tipo_proceso = 'COMPLETO')
     {
-        $nro_mes  = (int)$mes;
-        $nro_anio = (int)$anio;
+        $nro_mes  = (int) $mes;
+        $nro_anio = (int) $anio;
 
         if ($nro_mes < 1 || $nro_mes >= 12) {
             return false;
@@ -374,36 +372,25 @@ trait GestionHistoricoKardexTrait
         DB::reconnect('sqlsrv');
 
         $mesSiguiente = $nro_mes + 1;
-        $filtros = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
+        $filtros      = $this->obtenerFiltrosTipoProcesoHistorico($tipo_proceso);
 
-        $whereEmprAlm = "";
-        $whereCentroAlm = "";
-        $whereEmprWeb = "";
-        $whereCentroWeb = "";
-
-        if (!empty($aEmpresa) && is_array($aEmpresa)) {
-            $emprList = implode("','", array_map('trim', $aEmpresa));
-            $whereEmprAlm = " AND COD_EMPR IN ('$emprList')";
-            $whereEmprWeb = " AND empresa_id IN ('$emprList')";
-        }
-        if (!empty($aCentro) && is_array($aCentro)) {
-            $centroList = implode("','", array_map('trim', $aCentro));
-            $whereCentroAlm = " AND COD_CENTRO IN ('$centroList')";
-            $whereCentroWeb = " AND centro_id IN ('$centroList')";
-        }
+        $fEmprAlm   = $this->pk_construir_filtro_in('COD_EMPR', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroAlm = $this->pk_construir_filtro_in('COD_CENTRO', is_array($aCentro) ? $aCentro : []);
+        $fEmprWeb   = $this->pk_construir_filtro_in('empresa_id', is_array($aEmpresa) ? $aEmpresa : []);
+        $fCentroWeb = $this->pk_construir_filtro_in('centro_id', is_array($aCentro) ? $aCentro : []);
 
         // Eliminar históricos obsoletos del mes siguiente en adelante (>= $mes + 1) filtrados por tipo_proceso
-        DB::connection('sqlsrv')->statement("
-            DELETE FROM ALM.SALDO_INICIAL_KARDEX_HISTORICO
-            WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA >= {$mesSiguiente}
-            {$whereEmprAlm} {$whereCentroAlm} {$filtros['alm']};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "DELETE FROM ALM.SALDO_INICIAL_KARDEX_HISTORICO
+             WHERE ANIO_HISTORIA = ? AND MES_HISTORIA >= ?{$fEmprAlm['sql']}{$fCentroAlm['sql']}{$filtros['alm']};",
+            array_merge([$nro_anio, $mesSiguiente], $fEmprAlm['bindings'], $fCentroAlm['bindings'])
+        );
 
-        DB::connection('sqlsrv')->statement("
-            DELETE FROM WEB.KardexSaldoHistorico
-            WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA >= {$mesSiguiente}
-            {$whereEmprWeb} {$whereCentroWeb} {$filtros['web']};
-        ");
+        DB::connection('sqlsrv')->statement(
+            "DELETE FROM WEB.KardexSaldoHistorico
+             WHERE ANIO_HISTORIA = ? AND MES_HISTORIA >= ?{$fEmprWeb['sql']}{$fCentroWeb['sql']}{$filtros['web']};",
+            array_merge([$nro_anio, $mesSiguiente], $fEmprWeb['bindings'], $fCentroWeb['bindings'])
+        );
 
         // Guardar el cierre recién calculado como nuevo histórico inicial del mes siguiente (filtrado por tipo_proceso y fecha < mes siguiente)
         return $this->guardarHistoricoSaldos($mesSiguiente, $nro_anio, $aEmpresa, $aCentro, $tipo_proceso);
@@ -419,7 +406,7 @@ trait GestionHistoricoKardexTrait
         try {
             // 1. Asignar ORDEN_REF a las transferencias CPT desde las órdenes de producción vinculadas
             DB::connection('sqlsrv')->statement("
-                UPDATE t1 
+                UPDATE t1
                 SET t1.ORDEN_REF = ISNULL(t3.cod_reg_produccion, t4.cod_reg_produccion)
                 FROM dbo.tb_DatosKardex t1
                 INNER JOIN alm.registro_inventario t2 ON t1.cod_registro_inventario = t2.cod_registro_inventario
@@ -454,7 +441,7 @@ trait GestionHistoricoKardexTrait
             // 3. Homologar costos de las ENTRADAS POR UNIÓN DE LOTES con el costo ponderado de las SALIDAS DE CONSUMO POR UNIÓN
             DB::connection('sqlsrv')->statement("
                 WITH CTE_ConsumoPorProceso AS (
-                    SELECT 
+                    SELECT
                         NRO_PROCESO,
                         CAST(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO) / NULLIF(SUM(CAN_PRODUCTO), 0) AS DECIMAL(24,10)) AS COSTO_CALCULADO
                     FROM dbo.tb_DatosKardex (NOLOCK)
@@ -464,7 +451,7 @@ trait GestionHistoricoKardexTrait
                     GROUP BY NRO_PROCESO
                 ),
                 CTE_ConsumoPorRef AS (
-                    SELECT 
+                    SELECT
                         o.TXT_REFERENCIA AS COD_LOTE,
                         CAST(SUM(k.CAN_PRODUCTO * k.CAN_PRECIO_COSTO) / NULLIF(SUM(k.CAN_PRODUCTO), 0) AS DECIMAL(24,10)) AS COSTO_CALCULADO
                     FROM dbo.tb_DatosKardex k (NOLOCK)
@@ -486,7 +473,7 @@ trait GestionHistoricoKardexTrait
                   AND e.CAN_PRECIO_COSTO <> ISNULL(r.COSTO_CALCULADO, p.COSTO_CALCULADO);
             ");
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Aviso al homologar transferencias y uniones en tb_DatosKardex: ' . $e->getMessage());
+            Log::warning('Aviso al homologar transferencias y uniones en tb_DatosKardex: ' . $e->getMessage());
         }
 
         return true;

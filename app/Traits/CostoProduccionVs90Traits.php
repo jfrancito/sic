@@ -210,13 +210,9 @@ trait CostoProduccionVs90Traits
             } elseif ($nroCuenta === '902233') {
                 $colCostoCalc = $this->cp90_depreciacion_edificaciones_produccion($deprMap);
             } elseif ($nroCuenta === '902234') {
-                $colCostoCalc = $deprMap['maquinaria y equipo de explotacion - prod']
-                    ?? ($deprMap['maquinaria y equipo - prod']
-                    ?? ($deprMap['maq y equipo explotacion'] ?? 0.0));
+                $colCostoCalc = $this->cp90_depreciacion_maquinaria_produccion($deprMap);
             } elseif ($nroCuenta === '902237') {
-                $colCostoCalc = $deprMap['equipos diversos - prod']
-                    ?? ($deprMap['equipos diversos - otros']
-                    ?? ($deprMap['equipos diversos - procesamiento'] ?? 0.0));
+                $colCostoCalc = $this->cp90_depreciacion_equipos_diversos_produccion($deprMap);
             } elseif ($nroCuenta === '902238') {
                 $colCostoCalc = $deprMap['software - prod'] ?? 0.0;
             } else {
@@ -293,13 +289,46 @@ trait CostoProduccionVs90Traits
 
     /**
      * Suma la depreciación de Edificaciones de Producción (cuenta 902233) consolidando
-     * la clasificación histórica ('Edificaciones Produccion') y la vigente ('Edificaciones').
+     * la clasificación histórica ('Edificaciones Produccion'), la vigente ('Edificaciones')
+     * y las edificaciones en curso asignadas a Producción.
      */
     private function cp90_depreciacion_edificaciones_produccion(array $deprMap): float
     {
         return (float) ($deprMap['edificaciones produccion'] ?? 0.0)
              + (float) ($deprMap['depreciación de edificaciones-produc'] ?? 0.0)
-             + (float) ($deprMap['edificaciones'] ?? 0.0);
+             + (float) ($deprMap['edificaciones'] ?? 0.0)
+             + (float) ($deprMap['edificacion en curso'] ?? 0.0);
+    }
+
+    /**
+     * Suma la depreciación de Maquinaria y Equipo de Explotación de Producción (cuenta 902234),
+     * incluyendo maquinaria en montaje de sedes de producción.
+     */
+    private function cp90_depreciacion_maquinaria_produccion(array $deprMap): float
+    {
+        $total = (float) ($deprMap['maquinaria y equipo de explotacion - prod'] ?? 0.0)
+               + (float) ($deprMap['maquinaria y equipo - prod'] ?? 0.0)
+               + (float) ($deprMap['maq y equipo explotacion'] ?? 0.0);
+
+        foreach ($deprMap as $tipo => $monto) {
+            if (str_starts_with($tipo, 'maquinaria en montaje')) {
+                $total += (float) $monto;
+            }
+        }
+
+        return $total;
+    }
+
+    /**
+     * Suma la depreciación de Equipos Diversos de Producción (cuenta 902237)
+     * consolidando las variantes de clasificación del maestro de activos fijos.
+     */
+    private function cp90_depreciacion_equipos_diversos_produccion(array $deprMap): float
+    {
+        return (float) ($deprMap['equipos diversos - prod'] ?? 0.0)
+             + (float) ($deprMap['equipos diversos - otros'] ?? 0.0)
+             + (float) ($deprMap['equipos diversos - procesamiento'] ?? 0.0)
+             + (float) ($deprMap['equipos diversos'] ?? 0.0);
     }
 
     /**
@@ -335,12 +364,8 @@ trait CostoProduccionVs90Traits
             '901125' => $totalBobinas,
             '902232' => (float) ($deprMap['maquinaria-leasing'] ?? 0.0),
             '902233' => $this->cp90_depreciacion_edificaciones_produccion($deprMap),
-            '902234' => (float) ($deprMap['maquinaria y equipo de explotacion - prod']
-                ?? ($deprMap['maquinaria y equipo - prod']
-                ?? ($deprMap['maq y equipo explotacion'] ?? 0.0))),
-            '902237' => (float) ($deprMap['equipos diversos - prod']
-                ?? ($deprMap['equipos diversos - otros']
-                ?? ($deprMap['equipos diversos - procesamiento'] ?? 0.0))),
+            '902234' => $this->cp90_depreciacion_maquinaria_produccion($deprMap),
+            '902237' => $this->cp90_depreciacion_equipos_diversos_produccion($deprMap),
             '902238' => (float) ($deprMap['software - prod'] ?? 0.0),
         ];
 
@@ -607,8 +632,8 @@ trait CostoProduccionVs90Traits
         // Asignar depreciación proporcionalmente a cuentas 90223X
         $deprLea = (float) ($deprMap['maquinaria-leasing'] ?? 0.0);
         $deprEdi = $this->cp90_depreciacion_edificaciones_produccion($deprMap);
-        $deprMaq = (float) ($deprMap['maquinaria y equipo de explotacion - prod'] ?? ($deprMap['maquinaria y equipo - prod'] ?? ($deprMap['maq y equipo explotacion'] ?? 0.0)));
-        $deprDiv = (float) ($deprMap['equipos diversos - prod'] ?? ($deprMap['equipos diversos - otros'] ?? ($deprMap['equipos diversos - procesamiento'] ?? 0.0)));
+        $deprMaq = $this->cp90_depreciacion_maquinaria_produccion($deprMap);
+        $deprDiv = $this->cp90_depreciacion_equipos_diversos_produccion($deprMap);
         $deprSof = (float) ($deprMap['software - prod'] ?? 0.0);
 
         $sumBaseDepr = $deprLea + $deprEdi + $deprMaq + $deprDiv + $deprSof;
