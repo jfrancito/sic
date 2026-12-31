@@ -15,7 +15,21 @@ $(function () {
     let datosContable = [];
     let filtroOpActual = 'todos';
     let filtroCtbActual = 'todos';
+    let filtroDiagActual = 'todos';
+    let diagnosticosMap = {};
+    let diagnosticoEjecutado = false;
+    const seleccionadosOp = new Set();
     let ultimaOperacionAbierta = null;
+
+    function esFilaSeleccionable(d) {
+        return !!(d && d.COD_OPERACION && d.TIPO !== 'SINICIAL' && d.TIPO !== 'ASIENTO_SIN_OP' && (d._cat === 'no_concuerda' || d._cat === 'sin_asiento'));
+    }
+
+    function actualizarControlesSeleccionOp() {
+        const cant = seleccionadosOp.size;
+        $('#cntSeleccionadasOp').text(cant + (cant === 1 ? ' seleccionada' : ' seleccionadas'));
+        $('.btn-accion-masiva-op').prop('disabled', cant === 0);
+    }
 
     function num(v) {
         const n = parseFloat(v || 0);
@@ -56,6 +70,30 @@ $(function () {
             }
         },
         columns: [
+            {
+                title: '',
+                field: '_sel',
+                width: 42,
+                hozAlign: 'center',
+                headerSort: false,
+                frozen: true,
+                formatter: function (cell) {
+                    const d = cell.getRow().getData();
+                    if (!esFilaSeleccionable(d)) return '';
+                    const checked = seleccionadosOp.has(d.COD_OPERACION) ? ' checked' : '';
+                    return '<input type="checkbox" class="form-check-input chk-sel-op" data-op="' + d.COD_OPERACION + '"' + checked + '>';
+                },
+                cellClick: function (e, cell) {
+                    const d = cell.getRow().getData();
+                    if (!esFilaSeleccionable(d)) return;
+                    if (!$(e.target).hasClass('chk-sel-op')) {
+                        if (seleccionadosOp.has(d.COD_OPERACION)) seleccionadosOp.delete(d.COD_OPERACION);
+                        else seleccionadosOp.add(d.COD_OPERACION);
+                        cell.getRow().reformat();
+                        actualizarControlesSeleccionOp();
+                    }
+                }
+            },
             { title: '#', field: '_idx', width: 55, hozAlign: 'center', frozen: true },
             { title: 'Moneda', field: 'TXT_CATEGORIA_MONEDA', width: 95, hozAlign: 'center', headerFilter: 'input' },
             { title: 'Cód. Banco', field: 'COD_CAJA_BANCO', width: 135, headerFilter: 'input' },
@@ -74,6 +112,18 @@ $(function () {
                 formatter: function (cell) {
                     const d = cell.getRow().getData();
                     return '<span class="badge ' + d._badgeClass + ' me-1">' + d._estadoLabel + '</span> ' + (d.COD_OPERACION || '');
+                }
+            },
+            {
+                title: 'Diagnóstico / Acción',
+                field: '_diag_label',
+                minWidth: 205,
+                headerFilter: 'input',
+                formatter: function (cell) {
+                    const d = cell.getRow().getData();
+                    if (!d._diag_label) return '<span class="text-muted small">—</span>';
+                    const titleAttr = d._diag_detalle ? ' title="' + String(d._diag_detalle).replace(/"/g, '&quot;') + '"' : '';
+                    return '<span class="badge ' + (d._diag_badge || 'bg-secondary') + '"' + titleAttr + '>' + d._diag_label + '</span>';
                 }
             },
             { title: 'Ingreso Op', field: 'CAN_INGRESO', width: 145, hozAlign: 'right', cssClass: 'sic-num', formatter: fmtCell4, bottomCalc: 'sum', bottomCalcFormatter: fmtCell4 },
@@ -128,7 +178,7 @@ $(function () {
         const dif = netoOp - netoAst;
         const difClass = Math.abs(dif) < 0.01 ? 'text-success' : 'text-danger';
 
-        const colsIzq = ['_idx', 'TXT_CATEGORIA_MONEDA', 'COD_CAJA_BANCO', 'TXT_BANCO', 'TXT_REFERENCIA', '_GLOSA', 'COD_OPERACION'];
+        const colsIzq = ['_sel', '_idx', 'TXT_CATEGORIA_MONEDA', 'COD_CAJA_BANCO', 'TXT_BANCO', 'TXT_REFERENCIA', '_GLOSA', 'COD_OPERACION', '_diag_label'];
         const wIzq = colsIzq.reduce((sum, f) => sum + anchoColumna(tablaOp, f), 0);
         const wOp = anchoColumna(tablaOp, 'CAN_INGRESO') + anchoColumna(tablaOp, 'CAN_EGRESO');
         const wAst = anchoColumna(tablaOp, 'ingreso') + anchoColumna(tablaOp, 'egreso');
@@ -341,18 +391,103 @@ $(function () {
                 _GLOSA: it.TXT_GLOSA || it.COD_CONCEPTO_CUENTA || '',
                 _estadoLabel: estado,
                 _badgeClass: badge,
-                _cat: cat
+                _cat: cat,
+                _diag_accion: '',
+                _diag_label: '',
+                _diag_badge: '',
+                _diag_detalle: ''
             });
         });
     }
 
     function aplicarFiltroOperativo(filtro) {
         filtroOpActual = filtro;
-        const filtrados = filtro === 'todos'
+        let filtrados = filtro === 'todos'
             ? datosOperativo
             : datosOperativo.filter(function (x) { return x._cat === filtro; });
+
+        if (filtroDiagActual !== 'todos') {
+            filtrados = filtrados.filter(function (x) { return x._diag_accion === filtroDiagActual; });
+        }
+
         tablaOp.setData(filtrados);
         actualizarFooterOperativo(filtrados);
+
+        const hayObservados = datosOperativo.some(esFilaSeleccionable);
+        $('#barraAccionesMasivasOp').toggleClass('d-none', !hayObservados);
+        actualizarControlesSeleccionOp();
+
+        if ((filtro === 'no_concuerda' || filtro === 'sin_asiento') && hayObservados && !diagnosticoEjecutado) {
+            ejecutarDiagnosticoObservados();
+        }
+    }
+
+    function renderFiltrosDiagnostico() {
+        const $cont = $('#filtrosDiagnosticoOp');
+        if (!diagnosticoEjecutado) {
+            $cont.addClass('d-none').empty();
+            return;
+        }
+        const obs = datosOperativo.filter(esFilaSeleccionable);
+        const conteo = {};
+        obs.forEach(function (x) {
+            const a = x._diag_accion || 'OTRO';
+            conteo[a] = (conteo[a] || 0) + 1;
+        });
+
+        const items = [
+            { cod: 'todos', lbl: 'Todos', cls: 'btn-outline-secondary', cnt: obs.length },
+            { cod: 'SINCRONIZAR_CUENTA', lbl: 'Sincronizar Cta', cls: 'btn-outline-primary', cnt: conteo['SINCRONIZAR_CUENTA'] || 0 },
+            { cod: 'INVERTIR_DEBE_HABER', lbl: 'Invertir D/H', cls: 'btn-outline-warning', cnt: conteo['INVERTIR_DEBE_HABER'] || 0 },
+            { cod: 'SINCRONIZAR_Y_INVERTIR', lbl: 'Sincr.+Invertir', cls: 'btn-outline-primary', cnt: conteo['SINCRONIZAR_Y_INVERTIR'] || 0 },
+            { cod: 'RECALCULAR_USD', lbl: 'Recalcular USD', cls: 'btn-outline-info', cnt: conteo['RECALCULAR_USD'] || 0 },
+            { cod: 'GENERAR_ASIENTO', lbl: 'Generar Asiento', cls: 'btn-outline-success', cnt: conteo['GENERAR_ASIENTO'] || 0 },
+            { cod: 'REGENERAR_ASIENTO', lbl: 'Regenerar (Monto)', cls: 'btn-outline-danger', cnt: conteo['REGENERAR_ASIENTO'] || 0 }
+        ];
+
+        let html = '';
+        items.forEach(function (it) {
+            if (it.cod !== 'todos' && it.cnt === 0) return;
+            const active = filtroDiagActual === it.cod ? ' active' : '';
+            html += '<button type="button" class="btn btn-sm ' + it.cls + active + ' py-0 px-2 btn-filtro-diag" data-diag="' + it.cod + '">' +
+                it.lbl + ' <span class="badge bg-dark bg-opacity-75 ms-1">' + it.cnt + '</span></button>';
+        });
+        $cont.removeClass('d-none').html(html);
+    }
+
+    function ejecutarDiagnosticoObservados() {
+        const ops = Array.from(new Set(
+            datosOperativo.filter(esFilaSeleccionable).map(function (x) { return x.COD_OPERACION; })
+        ));
+        if (!ops.length) {
+            sicToast('No hay operaciones observadas para diagnosticar.', 'info');
+            return;
+        }
+
+        sicAjaxPost('/ajax-diagnosticar-lote-caja-banco', {
+            _token: token(),
+            idopcion: idopcion(),
+            operaciones: ops
+        }, {
+            btn: '#btnDiagnosticarObservados',
+            mensaje: 'Diagnosticando ' + ops.length + ' operaciones observadas...',
+            onSuccess: function (r) {
+                diagnosticosMap = r.diagnosticos || {};
+                diagnosticoEjecutado = true;
+                datosOperativo.forEach(function (x) {
+                    const d = diagnosticosMap[x.COD_OPERACION];
+                    if (d) {
+                        x._diag_accion = d.accion_codigo || '';
+                        x._diag_label = d.diagnostico_label || '';
+                        x._diag_badge = d.badge_class || 'bg-secondary';
+                        x._diag_detalle = d.detalle || '';
+                    }
+                });
+                renderFiltrosDiagnostico();
+                aplicarFiltroOperativo(filtroOpActual);
+                sicToast('Diagnóstico completado para ' + ops.length + ' operaciones.', 'success');
+            }
+        });
     }
 
     function renderKpisOperativo() {
@@ -591,6 +726,11 @@ $(function () {
                     renderKpisContable();
                     aplicarFiltroContable(filtroCtbActual);
                 } else {
+                    seleccionadosOp.clear();
+                    diagnosticosMap = {};
+                    diagnosticoEjecutado = false;
+                    filtroDiagActual = 'todos';
+                    $('#filtrosDiagnosticoOp').addClass('d-none').empty();
                     datosOperativo = prepararDatosOperativo(r.data || []);
                     renderKpisOperativo();
                     aplicarFiltroOperativo(filtroOpActual);
@@ -791,6 +931,151 @@ $(function () {
                     if (codOp) abrirDetalleOperacion(codOp);
                 }
             });
+        });
+    });
+
+    // =========================================================================
+    // Eventos de Selección, Diagnóstico y Acciones Masivas (Modo Operativo)
+    // =========================================================================
+    $(document).on('change', '.chk-sel-op', function () {
+        const codOp = String($(this).data('op') || '');
+        if (!codOp) return;
+        if ($(this).is(':checked')) seleccionadosOp.add(codOp);
+        else seleccionadosOp.delete(codOp);
+        actualizarControlesSeleccionOp();
+    });
+
+    $('#btnSelecVisiblesOp').on('click', function () {
+        tablaOp.getRows('active').forEach(function (row) {
+            const d = row.getData();
+            if (esFilaSeleccionable(d)) {
+                seleccionadosOp.add(d.COD_OPERACION);
+                row.reformat();
+            }
+        });
+        actualizarControlesSeleccionOp();
+    });
+
+    $('#btnLimpiarSelecOp').on('click', function () {
+        seleccionadosOp.clear();
+        tablaOp.getRows().forEach(function (row) { row.reformat(); });
+        actualizarControlesSeleccionOp();
+    });
+
+    $('#btnDiagnosticarObservados').on('click', function () {
+        ejecutarDiagnosticoObservados();
+    });
+
+    $(document).on('click', '.btn-filtro-diag', function () {
+        filtroDiagActual = $(this).data('diag') || 'todos';
+        renderFiltrosDiagnostico();
+        aplicarFiltroOperativo(filtroOpActual);
+    });
+
+    $(document).on('click', '.btn-accion-masiva-op', function () {
+        const accion = String($(this).data('accion') || '');
+        const ops = Array.from(seleccionadosOp);
+        if (!ops.length) {
+            Swal.fire('Validación', 'Seleccione al menos una operación observada.', 'warning');
+            return;
+        }
+
+        const textos = {
+            auto: {
+                titulo: '¿Ejecutar Auto-Corrección Inteligente?',
+                desc: 'Se analizarán y corregirán ' + ops.length + ' operación(es) aplicando a cada una su acción exacta (Sincronizar Cuenta, Invertir D/H, Recalcular USD o Generar/Regenerar Asiento).'
+            },
+            sincronizar_cuenta: {
+                titulo: '¿Sincronizar Cuenta 10 en lote?',
+                desc: 'Se actualizará la cuenta 10 de ' + ops.length + ' operación(es) según TES.CAJA_BANCO.'
+            },
+            invertir_debe_haber: {
+                titulo: '¿Invertir Debe y Haber en lote?',
+                desc: 'Se invertirá Debe y Haber (MN y ME) en los asientos de ' + ops.length + ' operación(es).'
+            },
+            recalcular_usd: {
+                titulo: '¿Recalcular Dólares (USD) en lote?',
+                desc: 'Se recalcularán los montos ME y MN en ' + ops.length + ' operación(es) usando TES.OPERACION_CAJA.'
+            },
+            generar_regenerar: {
+                titulo: '¿Generar / Regenerar Asientos en lote?',
+                desc: 'Se generarán los asientos faltantes o se regenerarán los incompletos para ' + ops.length + ' operación(es). Si el SP no logra generar un asiento nuevo, se conservará el anterior (rollback automático).'
+            }
+        };
+
+        const cfg = textos[accion] || { titulo: '¿Ejecutar acción masiva?', desc: 'Se procesarán ' + ops.length + ' operación(es).' };
+
+        sicConfirmar({
+            title: cfg.titulo,
+            text: cfg.desc,
+            confirmText: 'Sí, procesar (' + ops.length + ')'
+        }, function () {
+            const CHUNK_SIZE = 40;
+            const chunks = [];
+            for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+                chunks.push(ops.slice(i, i + CHUNK_SIZE));
+            }
+
+            let totExitosos = 0;
+            let totOmitidos = 0;
+            let totErrores = 0;
+            let detallesObs = [];
+            let idxChunk = 0;
+
+            function procesarSiguienteChunk() {
+                if (idxChunk >= chunks.length) {
+                    let htmlObs = '<div class="text-start">' +
+                        '<div class="d-flex gap-3 justify-content-center mb-3">' +
+                            '<span class="badge bg-success fs-6 px-3 py-2">Corregidas: ' + totExitosos + '</span>' +
+                            '<span class="badge bg-secondary fs-6 px-3 py-2">Omitidas: ' + totOmitidos + '</span>' +
+                            '<span class="badge bg-danger fs-6 px-3 py-2">Observadas: ' + totErrores + '</span>' +
+                        '</div>';
+
+                    if (detallesObs.length) {
+                        htmlObs += '<div style="max-height:240px;overflow:auto;"><table class="table table-sm table-bordered small mb-0">' +
+                            '<thead><tr><th>Operación</th><th>Acción</th><th>Detalle</th></tr></thead><tbody>';
+                        detallesObs.slice(0, 60).forEach(function (d) {
+                            htmlObs += '<tr><td><code>' + d.cod_operacion + '</code></td><td>' + (d.accion || '') + '</td><td>' + (d.mensaje || '') + '</td></tr>';
+                        });
+                        htmlObs += '</tbody></table></div>';
+                    }
+                    htmlObs += '</div>';
+
+                    Swal.fire({
+                        title: 'Proceso Masivo Finalizado',
+                        html: htmlObs,
+                        icon: totErrores > 0 ? 'warning' : 'success',
+                        width: 680,
+                        confirmButtonText: 'Aceptar y Actualizar'
+                    }).then(function () {
+                        buscarConciliacion();
+                    });
+                    return;
+                }
+
+                const lote = chunks[idxChunk];
+                const numLote = idxChunk + 1;
+                sicAjaxPost('/ajax-accion-masiva-caja-banco', {
+                    _token: token(),
+                    idopcion: idopcion(),
+                    accion: accion,
+                    operaciones: lote
+                }, {
+                    mensaje: 'Procesando lote ' + numLote + ' de ' + chunks.length + ' (' + lote.length + ' ops)...',
+                    onSuccess: function (r) {
+                        totExitosos += (r.exitosos || 0);
+                        totOmitidos += (r.omitidos || 0);
+                        totErrores += (r.errores || 0);
+                        (r.detalle || []).forEach(function (d) {
+                            if (d.estado !== 'ok') detallesObs.push(d);
+                        });
+                        idxChunk++;
+                        procesarSiguienteChunk();
+                    }
+                });
+            }
+
+            procesarSiguienteChunk();
         });
     });
 });

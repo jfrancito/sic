@@ -223,11 +223,68 @@ class PlanContableController extends Controller
 
             $this->pc_reordenar_plan_contable($anio, $empresaId);
 
+            // Replicar automáticamente entre Internacional (IACHEM0000010394) y Comercial (IACHEM0000007086)
+            $paresReplica = [
+                'IACHEM0000010394' => 'IACHEM0000007086',
+                'IACHEM0000007086' => 'IACHEM0000010394',
+            ];
+            if (isset($paresReplica[$empresaId])) {
+                $empresaReplica  = $paresReplica[$empresaId];
+                $superiorReplica = $this->pc_id_cuenta_superior($request->input('cuenta_contable_superior'), $empresaReplica, $anio);
+
+                $cuentaReplica = PlanContable::where('empresa_id', $empresaReplica)
+                    ->where('anio', $anio)
+                    ->where('nro_cuenta', $cuenta->nro_cuenta)
+                    ->where('activo', 1)
+                    ->first();
+
+                if ($cuentaReplica) {
+                    $cuentaReplica->usuario_mod = $usuarioId;
+                    $cuentaReplica->fecha_mod   = $ahora;
+                } else {
+                    $cuentaReplica = new PlanContable();
+                    $cuentaReplica->id           = $this->gn_crear_id_maestra('WEB.cuentacontables', 'id');
+                    $cuentaReplica->anio         = $anio;
+                    $cuentaReplica->nro_cuenta   = $cuenta->nro_cuenta;
+                    $cuentaReplica->nivel        = $cuenta->nivel;
+                    $cuentaReplica->orden        = PlanContable::where('empresa_id', $empresaReplica)->where('anio', $anio)->where('activo', 1)->count() + 1;
+                    $cuentaReplica->empresa_id   = $empresaReplica;
+                    $cuentaReplica->activo       = 1;
+                    $cuentaReplica->usuario_crea = $usuarioId;
+                    $cuentaReplica->fecha_crea   = $ahora;
+                    $cuentaReplica->cuenta_contable_transferencia_debe   = '';
+                    $cuentaReplica->transferencia_debe_porcentaje        = 0;
+                    $cuentaReplica->cuenta_contable_transferencia_debe02 = '';
+                    $cuentaReplica->transferencia_debe02_porcentaje      = 0;
+                    $cuentaReplica->cuenta_contable_transferencia_haber  = '';
+                    $cuentaReplica->cuenta_contable_transferencia_debe03 = '';
+                    $cuentaReplica->transferencia_debe03_porcentaje      = 0;
+                }
+
+                $cuentaReplica->nombre                      = $cuenta->nombre;
+                $cuentaReplica->clase_categoria_id          = $cuenta->clase_categoria_id;
+                $cuentaReplica->tipo_saldo_categoria_id     = $cuenta->tipo_saldo_categoria_id;
+                $cuentaReplica->tipo_cuenta_categoria_id    = $cuenta->tipo_cuenta_categoria_id;
+                $cuentaReplica->codigo_migracion            = $cuenta->codigo_migracion;
+                $cuentaReplica->cuenta_contable_superior_id = $superiorReplica;
+                $cuentaReplica->tipo_cuenta_balance_id      = $cuenta->tipo_cuenta_balance_id;
+                $cuentaReplica->tipo_cuenta_funcion_id      = $cuenta->tipo_cuenta_funcion_id;
+                $cuentaReplica->tipo_cuenta_naturaleza_id   = $cuenta->tipo_cuenta_naturaleza_id;
+                $cuentaReplica->tipo_flujo_efectivo_id      = $cuenta->tipo_flujo_efectivo_id;
+                $cuentaReplica->save();
+
+                $this->pc_reordenar_plan_contable($anio, $empresaReplica);
+            }
+
             DB::commit();
+
+            $msgReplica = isset($paresReplica[$empresaId])
+                ? ' (replicada también en ' . ($empresaId === 'IACHEM0000010394' ? 'Comercial' : 'Internacional') . ')'
+                : '';
 
             return response()->json([
                 'success' => true,
-                'message' => 'Cuenta Contable ' . $cuenta->nombre . ($envio === 'M' ? ' modificada' : ' registrada') . ' con éxito.',
+                'message' => 'Cuenta Contable ' . $cuenta->nombre . ($envio === 'M' ? ' modificada' : ' registrada') . ' con éxito' . $msgReplica . '.',
             ]);
         } catch (ValidationException $e) {
             DB::rollBack();
