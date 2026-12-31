@@ -168,6 +168,8 @@ Route::middleware(['authaw'])->group(function () {
     Route::post('/ajax-sincronizar-cuenta-asiento-operativo',           [ConciliacionCajaBancoController::class, 'actionAjaxSincronizarCuentaAsientoOperativo'])->name('conciliacion-caja-banco.sincronizar');
     Route::post('/ajax-cambiar-cuenta-movimiento-asiento',              [ConciliacionCajaBancoController::class, 'actionAjaxCambiarCuentaMovimientoAsiento'])->name('conciliacion-caja-banco.cambiar-cuenta');
     Route::post('/ajax-recalcular-asiento-dolares-operacion',           [ConciliacionCajaBancoController::class, 'actionAjaxRecalcularAsientoDolaresOperacion'])->name('conciliacion-caja-banco.recalcular-usd');
+    Route::post('/ajax-diagnosticar-lote-caja-banco',                   [ConciliacionCajaBancoController::class, 'actionAjaxDiagnosticarLoteCajaBanco'])->name('conciliacion-caja-banco.diagnosticar-lote');
+    Route::post('/ajax-accion-masiva-caja-banco',                       [ConciliacionCajaBancoController::class, 'actionAjaxAccionMasivaCajaBanco'])->name('conciliacion-caja-banco.accion-masiva');
 
     // ── Validación de Liquidaciones de Compra (migrado desde meta) ──
     Route::get('/gestion-validacion-liquidaciones/{idopcion?}',         [ValidacionLiquidacionController::class, 'actionListarValidacionLiquidaciones'])->name('validacion-liquidaciones.lista');

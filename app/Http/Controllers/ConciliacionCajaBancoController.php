@@ -485,4 +485,192 @@ class ConciliacionCajaBancoController extends Controller
             return $this->gn_error_respuesta($e, 'Error al recalcular el asiento en dólares.');
         }
     }
+
+    /**
+     * Diagnostica en lote las operaciones observadas para indicar la acción exacta a ejecutar.
+     */
+    public function actionAjaxDiagnosticarLoteCajaBanco(Request $request)
+    {
+        set_time_limit(0);
+        ini_set('memory_limit', '-1');
+
+        $request->validate([
+            'operaciones'   => 'required|array|min:1',
+            'operaciones.*' => 'string',
+        ]);
+
+        try {
+            $empresaId   = Session::get('empresa')->COD_EMPR;
+            $operaciones = (array) $request->input('operaciones', []);
+
+            $diagnosticos = $this->ccb_diagnosticar_operaciones($empresaId, $operaciones);
+
+            return response()->json([
+                'success'      => true,
+                'diagnosticos' => $diagnosticos,
+            ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            Log::error('Error en diagnóstico masivo caja banco', [
+                'empresa_id' => Session::get('empresa')->COD_EMPR ?? null,
+                'error'      => $e->getMessage(),
+            ]);
+            return $this->gn_error_respuesta($e, 'Error al diagnosticar las operaciones observadas.');
+        }
+    }
+
+    /**
+     * Ejecuta acciones correctivas en lote sobre las operaciones seleccionadas.
+     * Modos: auto (aplica el diagnóstico exacto de cada fila), sincronizar_cuenta,
+     * invertir_debe_haber, recalcular_usd, generar_regenerar.
+     */
+    public function actionAjaxAccionMasivaCajaBanco(Request $request)
+    {
+        set_time_limit(0);
+        ini_set('memory_limit', '-1');
+
+        $idopcion = (string) $request->input('idopcion', '');
+        if ($idopcion !== '' && $this->user_url($idopcion, 'modificar') !== 'true') {
+            return response()->json([
+                'success' => false,
+                'message' => 'No tiene permisos para modificar o generar asientos en lote.',
+            ], 403);
+        }
+
+        $request->validate([
+            'accion'        => 'required|in:auto,sincronizar_cuenta,invertir_debe_haber,recalcular_usd,generar_regenerar',
+            'operaciones'   => 'required|array|min:1',
+            'operaciones.*' => 'string',
+        ]);
+
+        $empresaId   = Session::get('empresa')->COD_EMPR;
+        $usuarioId   = (string) (Session::get('usuario')->id ?? 'ADMIN');
+        $accion      = (string) $request->input('accion');
+        $operaciones = array_values(array_unique(array_filter(array_map(
+            fn ($c) => trim((string) $c),
+            (array) $request->input('operaciones', [])
+        ))));
+
+        try {
+            $diagMap  = $this->ccb_diagnosticar_operaciones($empresaId, $operaciones);
+            $exitosos = 0;
+            $omitidos = 0;
+            $errores  = 0;
+            $detalle  = [];
+
+            foreach ($operaciones as $codOp) {
+                $diag       = $diagMap[$codOp] ?? null;
+                $codAsientos = $diag['cod_asientos'] ?? [];
+                $accionDiag = $diag['accion_codigo'] ?? 'SIN_OPERATIVO';
+
+                $accionEjecutar = $accion;
+                if ($accion === 'auto') {
+                    $accionEjecutar = match ($accionDiag) {
+                        'SINCRONIZAR_CUENTA'     => 'sincronizar_cuenta',
+                        'INVERTIR_DEBE_HABER'    => 'invertir_debe_haber',
+                        'SINCRONIZAR_Y_INVERTIR' => 'sincronizar_y_invertir',
+                        'RECALCULAR_USD'         => 'recalcular_usd',
+                        'GENERAR_ASIENTO',
+                        'REGENERAR_ASIENTO'      => 'generar_regenerar',
+                        default                  => 'omitir',
+                    };
+                }
+
+                if ($accionEjecutar === 'omitir') {
+                    $omitidos++;
+                    $detalle[] = [
+                        'cod_operacion' => $codOp,
+                        'accion'        => $accionDiag,
+                        'estado'        => 'omitido',
+                        'mensaje'       => $diag['detalle'] ?? 'No requiere corrección automática.',
+                    ];
+                    continue;
+                }
+
+                if ($accionEjecutar === 'generar_regenerar') {
+                    $res = $this->ccb_ejecutar_generar_regenerar_asiento($empresaId, $usuarioId, $codOp, true);
+                    if ($res['ok']) {
+                        $exitosos++;
+                    } else {
+                        $errores++;
+                    }
+                    $detalle[] = [
+                        'cod_operacion' => $codOp,
+                        'accion'        => 'Generar/Regenerar',
+                        'estado'        => $res['ok'] ? 'ok' : 'error',
+                        'mensaje'       => $res['msg'],
+                    ];
+                    continue;
+                }
+
+                if (empty($codAsientos)) {
+                    $omitidos++;
+                    $detalle[] = [
+                        'cod_operacion' => $codOp,
+                        'accion'        => $accionEjecutar,
+                        'estado'        => 'omitido',
+                        'mensaje'       => 'No tiene asiento activo en WEB.asientos (use Generar Asiento).',
+                    ];
+                    continue;
+                }
+
+                $okOp = true;
+                $msgs = [];
+
+                foreach ($codAsientos as $codAst) {
+                    if ($accionEjecutar === 'sincronizar_cuenta') {
+                        $res = $this->ccb_ejecutar_sincronizar_cuenta($empresaId, $usuarioId, $codAst, $codOp);
+                    } elseif ($accionEjecutar === 'invertir_debe_haber') {
+                        $res = $this->ccb_ejecutar_invertir_asiento($empresaId, $usuarioId, $codAst);
+                    } elseif ($accionEjecutar === 'sincronizar_y_invertir') {
+                        $r1 = $this->ccb_ejecutar_sincronizar_cuenta($empresaId, $usuarioId, $codAst, $codOp);
+                        $r2 = $this->ccb_ejecutar_invertir_asiento($empresaId, $usuarioId, $codAst);
+                        $res = [
+                            'ok'  => $r1['ok'] && $r2['ok'],
+                            'msg' => $r1['msg'] . ' ' . $r2['msg'],
+                        ];
+                    } elseif ($accionEjecutar === 'recalcular_usd') {
+                        $res = $this->ccb_ejecutar_recalcular_dolares($empresaId, $usuarioId, $codAst, $codOp);
+                    } else {
+                        $res = ['ok' => false, 'msg' => 'Acción no reconocida.'];
+                    }
+
+                    if (!$res['ok']) {
+                        $okOp = false;
+                    }
+                    $msgs[] = $res['msg'];
+                }
+
+                if ($okOp) {
+                    $exitosos++;
+                } else {
+                    $errores++;
+                }
+
+                $detalle[] = [
+                    'cod_operacion' => $codOp,
+                    'accion'        => $accionEjecutar,
+                    'estado'        => $okOp ? 'ok' : 'error',
+                    'mensaje'       => implode(' | ', $msgs),
+                ];
+            }
+
+            return response()->json([
+                'success'  => true,
+                'total'    => count($operaciones),
+                'exitosos' => $exitosos,
+                'omitidos' => $omitidos,
+                'errores'  => $errores,
+                'detalle'  => $detalle,
+                'message'  => "Proceso completado: {$exitosos} corregida(s), {$omitidos} omitida(s), {$errores} con observación.",
+            ], 200, [], JSON_INVALID_UTF8_SUBSTITUTE | JSON_UNESCAPED_UNICODE);
+        } catch (\Throwable $e) {
+            Log::error('Error en acción masiva caja banco', [
+                'empresa_id' => $empresaId,
+                'usuario_id' => $usuarioId,
+                'accion'     => $accion,
+                'error'      => $e->getMessage(),
+            ]);
+            return $this->gn_error_respuesta($e, 'Ocurrió un error al ejecutar la acción masiva.');
+        }
+    }
 }

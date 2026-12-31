@@ -92,6 +92,51 @@
                         <li class="nav-item"><button class="nav-link subtab-op" data-filtro="asiento_sin_op" type="button">Asientos Sin Op Osiris <span class="sic-tab-count" id="cntOpAstSinOp">0</span></button></li>
                     </ul>
                     <div id="kpiResumenOperativo" class="row g-3 mb-3 d-none"></div>
+
+                    {{-- Barra de Diagnóstico y Acciones Masivas (Modo Operativo vs Contable) --}}
+                    <div id="barraAccionesMasivasOp" class="card border rounded-3 p-3 mb-3 d-none" style="background: rgba(99, 102, 241, 0.04);">
+                        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <button type="button" id="btnDiagnosticarObservados" class="btn btn-sm btn-primary fw-semibold">
+                                    <i class="ri-stethoscope-line me-1"></i> Diagnosticar Observados
+                                </button>
+                                <div id="filtrosDiagnosticoOp" class="d-flex align-items-center flex-wrap gap-1 d-none"></div>
+                            </div>
+                            <div class="d-flex align-items-center flex-wrap gap-2">
+                                <span class="badge bg-primary fs-12 px-2 py-1" id="cntSeleccionadasOp">0 seleccionadas</span>
+                                <button type="button" id="btnSelecVisiblesOp" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Seleccionar todas las filas visibles">
+                                    <i class="ri-checkbox-multiple-line me-1"></i> Selec. visibles
+                                </button>
+                                <button type="button" id="btnLimpiarSelecOp" class="btn btn-sm btn-outline-secondary py-1 px-2" title="Quitar selección">
+                                    <i class="ri-close-circle-line me-1"></i> Limpiar
+                                </button>
+                            </div>
+                        </div>
+                        <div class="d-flex align-items-center flex-wrap gap-2 pt-2 border-top">
+                            <span class="small fw-semibold text-muted me-1"><i class="ri-magic-line me-1"></i>Acciones en lote:</span>
+                            <button type="button" class="btn btn-sm btn-success fw-semibold btn-accion-masiva-op" data-accion="auto" disabled
+                                    title="Aplica automáticamente a cada fila seleccionada la corrección exacta que indica su diagnóstico">
+                                <i class="ri-sparkling-2-line me-1"></i> Auto-Corregir (Inteligente)
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary btn-accion-masiva-op" data-accion="sincronizar_cuenta" disabled
+                                    title="Actualiza la cuenta 10 del asiento según TES.CAJA_BANCO">
+                                <i class="ri-refresh-line me-1"></i> Sincronizar Cta
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-warning btn-accion-masiva-op" data-accion="invertir_debe_haber" disabled
+                                    title="Intercambia Debe y Haber (MN y ME) del asiento">
+                                <i class="ri-arrow-left-right-line me-1"></i> Invertir Debe/Haber
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-info btn-accion-masiva-op" data-accion="recalcular_usd" disabled
+                                    title="Recalcula ME y MN en dólares usando TES.OPERACION_CAJA">
+                                <i class="ri-money-dollar-circle-line me-1"></i> Recalcular USD
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger btn-accion-masiva-op" data-accion="generar_regenerar" disabled
+                                    title="Genera asientos faltantes o regenera asientos incompletos con protección de rollback">
+                                <i class="ri-file-add-line me-1"></i> Generar / Regenerar Asiento
+                            </button>
+                        </div>
+                    </div>
+
                     <div id="tablaModoOperativo" class="sic-tabulator"></div>
                     <div id="footerTotalesOperativo" class="sic-footer-totales d-none"></div>
                 </div>
