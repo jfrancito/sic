@@ -212,6 +212,22 @@ class ReporteFinanciamientoController extends Controller
             $configMap[trim((string) $cfg->ID_DOCUMENTO)] = (string) ($cfg->FECHA_PAGO ?? '');
         }
 
+        // Precargar en lote amortizaciones (fechas reales de pago) y cronogramas de cuotas (CAN_CUOTAS > 1)
+        $todosCodPagares = [];
+        $codPagaresConCuotas = [];
+        foreach ($lista as $item) {
+            $codPagare = trim((string) ($item['COD_PAGARE'] ?? ''));
+            if ($codPagare === '') {
+                continue;
+            }
+            $todosCodPagares[] = $codPagare;
+            if ((int) ($item['CAN_CUOTAS'] ?? 0) > 1) {
+                $codPagaresConCuotas[] = $codPagare;
+            }
+        }
+        $amortMap = $this->rf_precargar_amortizaciones_pagares($todosCodPagares);
+        $cuotasMap = $this->rf_precargar_cuotas_pagares($codPagaresConCuotas);
+
         $excluidos = ['001694491846', '420546'];
         $resultados = [];
 
@@ -221,11 +237,27 @@ class ReporteFinanciamientoController extends Controller
                 continue;
             }
 
+            $codPagare = trim((string) ($item['COD_PAGARE'] ?? ''));
+            $canCuotas = (int) ($item['CAN_CUOTAS'] ?? 0);
+
+            // Prioridad FECHA_PAGO: manual en FIN_CONFIGURACION; si no existe y el préstamo está cancelado, fecha real de CON.PAGARE_DETALLE_AMORTIZACION
             $fechaPago = $configMap[$nroPagare] ?? '';
+            if ($fechaPago === '' && $codPagare !== '' && isset($amortMap[$codPagare])) {
+                $cuotasRequeridas = max(1, $canCuotas);
+                if ($amortMap[$codPagare]['CUOTAS_PAGADAS'] >= $cuotasRequeridas && $amortMap[$codPagare]['MAX_FEC_AMORT'] !== '') {
+                    $fechaPago = $amortMap[$codPagare]['MAX_FEC_AMORT'];
+                }
+            }
+
             $tea = (float) ($item['CAN_TEA'] ?? 0);
             $capital = (float) ($item['CAN_MONTO_MN'] ?? 0);
             $dtea = ((1 + $tea / 100) ** (1 / 360) - 1) * 100;
-            $detalles = $this->rf_generar_detalles_pagare($item, $dtea, $capital, $empresaId, $fechaPago);
+
+            if ($canCuotas > 1 && $codPagare !== '' && !empty($cuotasMap[$codPagare])) {
+                $detalles = $this->rf_generar_detalles_pagare_cuotas($item, $cuotasMap[$codPagare]);
+            } else {
+                $detalles = $this->rf_generar_detalles_pagare($item, $dtea, $capital, $empresaId, $fechaPago);
+            }
             $sumaTotalParticipacion = array_sum(array_column($detalles, 'PARTICIPACION'));
 
             $resultados[] = [

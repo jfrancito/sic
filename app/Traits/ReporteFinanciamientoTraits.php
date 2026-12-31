@@ -117,6 +117,202 @@ trait ReporteFinanciamientoTraits
     }
 
     /**
+     * Precarga en lote las cuotas activas (CON.PAGARE_DETALLE) para los pagarés en cuotas mensuales.
+     *
+     * @param  string[]  $codPagares
+     * @return array<string, array<int, array{COD_DETALLE: string, FEC_VENCIMIENTO: string, CAN_INTERES_MN: float}>>
+     */
+    public function rf_precargar_cuotas_pagares(array $codPagares): array
+    {
+        $codPagares = array_values(array_unique(array_filter(array_map(
+            static fn ($v): string => trim((string) $v),
+            $codPagares
+        ))));
+
+        if (empty($codPagares)) {
+            return [];
+        }
+
+        $mapa = [];
+        foreach (array_chunk($codPagares, 500) as $lote) {
+            $placeholders = implode(',', array_fill(0, count($lote), '?'));
+            $rows = DB::connection('sqlsrv')->select(
+                "SELECT LTRIM(RTRIM(COD_PAGARE)) AS COD_PAGARE,
+                        LTRIM(RTRIM(COD_DETALLE)) AS COD_DETALLE,
+                        CONVERT(VARCHAR(10), FEC_VENCIMIENTO, 120) AS FEC_VENCIMIENTO,
+                        CAST(ISNULL(CAN_INTERES_MN, 0) AS FLOAT) AS CAN_INTERES_MN
+                 FROM CON.PAGARE_DETALLE
+                 WHERE COD_ESTADO = 1
+                   AND LTRIM(RTRIM(COD_PAGARE)) IN ({$placeholders})
+                 ORDER BY COD_PAGARE, FEC_VENCIMIENTO, COD_DETALLE",
+                $lote
+            );
+
+            foreach ($rows as $r) {
+                $cod = trim((string) $r->COD_PAGARE);
+                $mapa[$cod][] = [
+                    'COD_DETALLE'     => trim((string) $r->COD_DETALLE),
+                    'FEC_VENCIMIENTO' => (string) $r->FEC_VENCIMIENTO,
+                    'CAN_INTERES_MN'  => (float) $r->CAN_INTERES_MN,
+                ];
+            }
+        }
+
+        return $mapa;
+    }
+
+    /**
+     * Precarga en lote las amortizaciones activas (CON.PAGARE_DETALLE_AMORTIZACION) para obtener fechas reales de pago.
+     *
+     * @param  string[]  $codPagares
+     * @return array<string, array{CUOTAS_PAGADAS: int, MAX_FEC_AMORT: string}>
+     */
+    public function rf_precargar_amortizaciones_pagares(array $codPagares): array
+    {
+        $codPagares = array_values(array_unique(array_filter(array_map(
+            static fn ($v): string => trim((string) $v),
+            $codPagares
+        ))));
+
+        if (empty($codPagares)) {
+            return [];
+        }
+
+        $mapa = [];
+        foreach (array_chunk($codPagares, 500) as $lote) {
+            $placeholders = implode(',', array_fill(0, count($lote), '?'));
+            $rows = DB::connection('sqlsrv')->select(
+                "SELECT LTRIM(RTRIM(COD_PAGARE)) AS COD_PAGARE,
+                        COUNT(DISTINCT COD_DETALLE) AS CUOTAS_PAGADAS,
+                        CONVERT(VARCHAR(10), MAX(FEC_AMORTIZACION), 120) AS MAX_FEC_AMORT
+                 FROM CON.PAGARE_DETALLE_AMORTIZACION
+                 WHERE COD_ESTADO = 1
+                   AND LTRIM(RTRIM(COD_PAGARE)) IN ({$placeholders})
+                 GROUP BY LTRIM(RTRIM(COD_PAGARE))",
+                $lote
+            );
+
+            foreach ($rows as $r) {
+                $cod = trim((string) $r->COD_PAGARE);
+                $mapa[$cod] = [
+                    'CUOTAS_PAGADAS' => (int) ($r->CUOTAS_PAGADAS ?? 0),
+                    'MAX_FEC_AMORT'  => (string) ($r->MAX_FEC_AMORT ?? ''),
+                ];
+            }
+        }
+
+        return $mapa;
+    }
+
+    /**
+     * Genera el devengue mensual para préstamos en cuotas mensuales (CAN_CUOTAS > 1)
+     * prorrateando el interés de cada cuota (CON.PAGARE_DETALLE) por días calendario inclusivos [F_{i-1}, F_i].
+     *
+     * @param  array<string, mixed>  $item
+     * @param  array<int, array{COD_DETALLE: string, FEC_VENCIMIENTO: string, CAN_INTERES_MN: float}>  $cuotas
+     * @return array<int, array<string, mixed>>
+     */
+    public function rf_generar_detalles_pagare_cuotas(array $item, array $cuotas): array
+    {
+        if (empty($cuotas)) {
+            return [];
+        }
+
+        $fechaInicioBase = !empty($item['FEC_DESEMBOLSO'])
+            ? (string) $item['FEC_DESEMBOLSO']
+            : (string) ($item['FEC_REGISTRO'] ?? '');
+
+        $fechaDesembolso = Carbon::parse($fechaInicioBase)->startOfDay();
+        $prevDate = $fechaDesembolso->copy();
+        $ultimaFechaVenc = $fechaDesembolso->copy();
+
+        $porMes = [];
+        $totalInteresCronograma = 0.0;
+
+        foreach ($cuotas as $cuota) {
+            if (empty($cuota['FEC_VENCIMIENTO'])) {
+                continue;
+            }
+
+            $vencDate = Carbon::parse($cuota['FEC_VENCIMIENTO'])->startOfDay();
+            $interes = (float) ($cuota['CAN_INTERES_MN'] ?? 0);
+            $totalInteresCronograma += $interes;
+
+            if ($vencDate->gt($ultimaFechaVenc)) {
+                $ultimaFechaVenc = $vencDate->copy();
+            }
+
+            $totalDias = $vencDate->gte($prevDate)
+                ? ((int) $prevDate->diffInDays($vencDate) + 1)
+                : 1;
+            $valorDiario = $interes / $totalDias;
+
+            $cursor = $prevDate->copy();
+            while ($cursor->lte($vencDate)) {
+                $mesKey = $cursor->format('Y-m');
+                $finMes = $cursor->copy()->endOfMonth()->startOfDay();
+                $segFin = $finMes->lt($vencDate) ? $finMes : $vencDate;
+                $diasEnMes = (int) $cursor->diffInDays($segFin) + 1;
+
+                if (!isset($porMes[$mesKey])) {
+                    $porMes[$mesKey] = 0.0;
+                }
+                $porMes[$mesKey] += $diasEnMes * $valorDiario;
+
+                $cursor = $segFin->copy()->addDay();
+            }
+
+            $prevDate = $vencDate->copy();
+        }
+
+        if (empty($porMes)) {
+            return [];
+        }
+
+        ksort($porMes);
+        $mesKeys = array_keys($porMes);
+        $totalMeses = count($mesKeys);
+
+        $detalles = [];
+        $suma = 0.0;
+
+        foreach ($mesKeys as $idx => $mesKey) {
+            $esPrimero = ($idx === 0);
+            $esUltimo = ($idx === $totalMeses - 1);
+
+            $inicioMes = Carbon::createFromFormat('Y-m-d', $mesKey . '-01')->startOfDay();
+            $fechaTranscurrida = $esPrimero ? $fechaDesembolso->copy() : $inicioMes->copy();
+            $fechaTranscurridaPago = $esUltimo
+                ? $ultimaFechaVenc->copy()
+                : $inicioMes->copy()->endOfMonth()->startOfDay();
+
+            $diasSegunPeriodo = $fechaTranscurridaPago->gte($fechaTranscurrida)
+                ? ((int) $fechaTranscurrida->diffInDays($fechaTranscurridaPago) + 1)
+                : 0;
+
+            if ($esUltimo) {
+                $participacion = round($totalInteresCronograma - $suma, 2);
+            } else {
+                $participacion = round($porMes[$mesKey], 2);
+            }
+
+            $detalles[] = [
+                'FECHA_TRANSCURRIDA'      => $fechaTranscurrida->format('Y-m-d'),
+                'FECHA_TRANSCURRIDA_PAGO' => $fechaTranscurridaPago->format('Y-m-d'),
+                'DIAS_SEGUN_PERIODO'      => $diasSegunPeriodo,
+                'PARTICIPACION'           => $participacion,
+                'SUMA_ACUMULADA'          => $suma,
+                'ES_ULTIMO_MES'           => $esUltimo,
+                'CONTADOR'                => $idx,
+            ];
+
+            $suma = round($suma + $participacion, 2);
+        }
+
+        return $detalles;
+    }
+
+    /**
      * Genera el libro Excel nativo (.xlsx con ZipArchive) con exactamente 2 hojas: DISTRIBUCION y DETALLE.
      */
     public function rf_escribir_xlsx_multi_hoja(
@@ -305,6 +501,7 @@ trait ReporteFinanciamientoTraits
             . '<col min="2" max="8" width="13" customWidth="1"/>'
             . '<col min="9" max="9" width="6" customWidth="1"/>'
             . '<col min="10" max="12" width="12" customWidth="1"/>'
+            . '<col min="13" max="50" width="13" customWidth="1"/>'
             . '</cols>';
 
         $distMergeXml = '';
